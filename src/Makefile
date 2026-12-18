@@ -1,0 +1,13 @@
+CC = gcc
+CFLAGS = -std=gnu23 -Wall -Wextra -g -fsanitize=address,undefined
+
+TARGET = main
+SOURCES = main.c
+
+all : $(TARGET)
+
+$(TARGET) : $(SOURCES)
+	$(CC) $(CFLAGS) -o $(TARGET) $(SOURCES) -lm
+
+clean:
+	rm -rf $(TARGET)
