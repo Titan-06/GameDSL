@@ -2,7 +2,7 @@ CC = gcc
 CFLAGS = -std=gnu23 -Wall -Wextra -g -fsanitize=address,undefined
 
 TARGET = main
-SOURCES = main.c chunk.c memory.c debug.c
+SOURCES = main.c chunk.c memory.c debug.c value.c
 
 all : $(TARGET)
 

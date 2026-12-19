@@ -15,6 +15,14 @@ static int simpleInstruction(const char *name, int offset)
     printf("%s\n",name);
     return offset + 1;
 }
+static int constantInstruction(const char *name,Chunk *chunk, int offset)
+{
+    uint8_t constant = chunk->code[offset + 1];
+    printf("%-16s %4d '",name,constant);
+    printvalue(chunk->constants.values[constant]);
+    printf("\n");
+    return offset + 2;
+}
 
 int disassembleInstruction(Chunk *chunk, int offset)
 {
@@ -25,7 +33,8 @@ int disassembleInstruction(Chunk *chunk, int offset)
     {
     case OP_RETURN:
         return simpleInstruction("OP_RETURN",offset);
-    
+    case OP_CONSTANT:
+        return simpleInstruction("OP_CONSTANT",offset);
     default:
         printf("Unknown Instruction %d\n",instruction);
         return offset + 1;
