@@ -27,14 +27,19 @@ static int constantInstruction(const char *name,Chunk *chunk, int offset)
 int disassembleInstruction(Chunk *chunk, int offset)
 {
     printf("%04d ",offset);
-
+    if(offset > 0 && chunk->lines[offset] == chunk->lines[offset-1])
+    {
+        printf("   | ");
+    }else{
+        printf("%4d ",chunk->lines[offset]);
+    }
     uint8_t instruction = chunk->code[offset];
     switch (instruction)
     {
     case OP_RETURN:
         return simpleInstruction("OP_RETURN",offset);
     case OP_CONSTANT:
-        return simpleInstruction("OP_CONSTANT",offset);
+        return constantInstruction("OP_CONSTANT",chunk,offset);
     default:
         printf("Unknown Instruction %d\n",instruction);
         return offset + 1;

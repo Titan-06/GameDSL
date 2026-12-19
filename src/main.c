@@ -7,9 +7,9 @@ int main(int argc, char *argv[])
     Chunk fatman;
     initChunk(&fatman);
     int constant = addConstant(&fatman,1.2);
-    writeChunk(&fatman,OP_CONSTANT);
-    writeChunk(&fatman,constant);
-    writeChunk(&fatman,OP_RETURN);
+    writeChunk(&fatman,OP_CONSTANT,123);
+    writeChunk(&fatman,constant,123);
+    writeChunk(&fatman,OP_RETURN,124);
     disassembleChunk(&fatman,"test chunk");
     freeChunk(&fatman);
     return 0;
