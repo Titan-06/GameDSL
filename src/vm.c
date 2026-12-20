@@ -39,6 +39,13 @@ InterpretResult run()
 {
     #define READ_BYTE() (*vm.ip++)
     #define READ_CONSTANT() (vm.chunk->constants.values[READ_BYTE()])
+    //Do while is done to ensure they are in the same scope
+    #define BINARY_OP(op) \  
+        do{ \
+            Value b = popValue(); \
+            Value a = popValue(); \
+            pushValue(a op b); \
+        }while(false);
 
     while(1)
     {
@@ -61,6 +68,13 @@ InterpretResult run()
             pushValue(constant);
             printf("\n");
             break;
+        case OP_NEGATE:
+            pushValue(-popValue());
+            break;
+        case OP_ADD : BINARY_OP(+); break;
+        case OP_SUBTRACT: BINARY_OP(-); break;
+        case OP_MULTIPLY: BINARY_OP(*); break;
+        case OP_DIVIDE: BINARY_OP(/); break;
         case OP_RETURN:
             printvalue(popValue());
             printf("\n");
@@ -73,6 +87,7 @@ InterpretResult run()
 
     #undef READ_BYTE
     #undef READ_CONSTANT
+    #undef BINARY_OP
 }
 
 InterpretResult interpret(Chunk *chunk)
