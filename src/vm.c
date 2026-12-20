@@ -6,9 +6,30 @@
 
 VM vm;
 
+// Remember the StackTop always points past the top element 
+// (So empty stack is it pointing at index 0)
+static void resetStack()
+{
+    vm.stackTop = vm.stack;
+}
+
+void pushValue(Value value)
+{
+    *(vm.stackTop) = value;
+    vm.stackTop++;
+}
+
+Value popValue()
+{
+    vm.stackTop--; // Element is not removed exactly but the way functions are setup, Its gone.
+    return *(vm.stackTop);
+}
+
+
+
 void initVM()
 {
-
+    resetStack();
 }
 void freeVM()
 {
@@ -22,6 +43,13 @@ InterpretResult run()
     while(1)
     {
         #ifdef DEBUG_TRACE_EXEC
+        printf("     ");
+        for(Value *slot = vm.stack; slot < vm.stackTop; slot++){
+            printf("[");
+            printvalue(*slot);
+            printf("]");
+        }
+        printf("\n");
         disassembleInstruction(vm.chunk,(vm.ip - vm.chunk->code));
         #endif
         uint8_t instruction;
@@ -30,9 +58,12 @@ InterpretResult run()
         case OP_CONSTANT:
             Value constant = READ_CONSTANT(); // Whatever after the opcode is used as a index
             printvalue(constant);
+            pushValue(constant);
             printf("\n");
             break;
         case OP_RETURN:
+            printvalue(popValue());
+            printf("\n");
             return INTERPRET_OK;
         
         default:
