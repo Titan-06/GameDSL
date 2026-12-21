@@ -32,7 +32,7 @@ typedef struct
 }Token;
 
 
-void initScannner(char *source);
+void initScanner(char *source);
 Token scanToken();
 
 #endif

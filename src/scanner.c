@@ -31,7 +31,7 @@ static bool isDigit(char c)
 
 static bool isAtEnd()
 {
-    return scanner.current == '\0';
+    return scanner.current[0] == '\0';
 }
 
 static char advance()
@@ -42,7 +42,7 @@ static char advance()
 
 static char peek()
 {
-    return *scanner.current;
+    return scanner.current[0];
 }
 static char peekNext()
 {
@@ -53,7 +53,7 @@ static char peekNext()
 static bool match(char expected)
 {
     if(isAtEnd()) return false;
-    if(scanner.current == expected) return false;
+    if(scanner.current[0] == expected) return false;
     scanner.current++;
     return true;
 }
