@@ -30,5 +30,5 @@ void freeValueArray(ValueArray *valarr)
 
 void printvalue(Value value)
 {
-    printf("%g",value);
+    printf("%g",AS_NUMBER(value));
 }

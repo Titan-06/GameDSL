@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdarg.h>
 
 #include "common.h"
 #include "debug.h"
@@ -14,6 +15,22 @@ static void resetStack()
     vm.stackTop = vm.stack;
 }
 
+static void runTimeError(const char *format,...)
+{
+    va_list args;
+    va_start(args,format);
+    vfprintf(stderr,format,args);
+    va_end(args);
+    fputs("\n",stderr);
+
+    // Take which instruction it is at in the chunk, print the line of error through it
+    // -1 because vm has already advanced to the next bytecode
+    size_t instruction = vm.ip - vm.chunk->code - 1;
+    int line = vm.chunk->lines[instruction];
+    fprintf("[line %d] in script\n",line);
+    resetStack();
+}
+
 void pushValue(Value value)
 {
     *(vm.stackTop) = value;
@@ -26,6 +43,11 @@ Value popValue()
     return *(vm.stackTop);
 }
 
+// How far down to look a stack; 0 is top
+static Value peek(int distance)
+{
+    return vm.stack[-1 - distance];
+}
 
 
 void initVM()
@@ -41,11 +63,16 @@ InterpretResult run()
     #define READ_BYTE() (*vm.ip++)
     #define READ_CONSTANT() (vm.chunk->constants.values[READ_BYTE()])
     //Do while is done to ensure they are in the same scope
-    #define BINARY_OP(op) \  
+    #define BINARY_OP(valueType,op) \  
         do{ \
-            Value b = popValue(); \
-            Value a = popValue(); \
-            pushValue(a op b); \
+            if(!IS_NUMBER(peek(0)) || !IS_NUMBER(peek(1))) \
+            { \
+                runTimeError("Operands must be number."); \
+                return INTERPRET_RUNTIME_ERROR; \
+            } \
+            double b = AS_NUMBER(popValue()); \
+            double a = AS_NUMBER(popValue()); \
+            pushValue(valueType(a op b)); \
         }while(false);
 
     while(1)
@@ -70,12 +97,17 @@ InterpretResult run()
             printf("\n");
             break;
         case OP_NEGATE:
-            pushValue(-popValue());
+            if(!IS_NUMBER(peek(0)))
+            {
+                runTimeError("Operand must be a number.");
+                return INTERPRET_RUNTIME_ERROR;
+            }
+            pushValue(NUMBER_VAL(-AS_NUMBER(popValue())));
             break;
-        case OP_ADD : BINARY_OP(+); break;
-        case OP_SUBTRACT: BINARY_OP(-); break;
-        case OP_MULTIPLY: BINARY_OP(*); break;
-        case OP_DIVIDE: BINARY_OP(/); break;
+        case OP_ADD : BINARY_OP(NUMBER_VAL,+); break;
+        case OP_SUBTRACT: BINARY_OP(NUMBER_VAL,-); break;
+        case OP_MULTIPLY: BINARY_OP(NUMBER_VAL,*); break;
+        case OP_DIVIDE: BINARY_OP(NUMBER_VAL,/); break;
         case OP_RETURN:
             printvalue(popValue());
             printf("\n");
