@@ -1,7 +1,9 @@
 #include <stdio.h>
+#include <string.h>
 
 #include "memory.h"
 #include "value.h"
+#include "onheap.h"
 
 void initValueArray(ValueArray *valarr)
 {
@@ -41,6 +43,9 @@ void printvalue(Value value)
     case VAL_BOOL:
         printf(AS_BOOL(value) ? "true" : "false");
         break;
+    case VAL_ONHEAP:
+        printOnHeap(value);
+        break;
     default:
         break;
     }
@@ -55,6 +60,12 @@ bool valuesEqual(Value a , Value b)
         case VAL_NUMBER: return (AS_NUMBER(a) == AS_NUMBER(b));
         case VAL_BOOL: return (AS_BOOL(a) == AS_BOOL(b));
         case VAL_NULL: return true;
+        case VAL_ONHEAP:
+        {
+            OnHeapString * aString = AS_STRING(a);
+            OnHeapString * bString = AS_STRING(b);
+            return (aString->length == bString->length) && (memcmp(aString->chars,bString->chars,aString->length) == 0);
+        }
         default: return false;
     }
 }

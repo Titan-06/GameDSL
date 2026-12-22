@@ -1,5 +1,7 @@
 #include <stdlib.h>
 #include "memory.h"
+#include "vm.h"
+#include "onheap.h"
 
 void* reallocate(void *ptr,size_t oldsize, size_t newsize)
 {
@@ -11,4 +13,29 @@ void* reallocate(void *ptr,size_t oldsize, size_t newsize)
     void * result = realloc(ptr,newsize);
     if(result == NULL) exit(1);
     return result;
+}
+
+static void freeOnHeap(OnHeap * onheap)
+{
+    switch(onheap->type)
+    {
+        case ONHEAP_STRING:
+        {
+            OnHeapString * string = (OnHeapString *) onheap;
+            FREE_ARRAY(char,string->chars,string->length+1);
+            FREE(OnHeapString,onheap);
+            break;
+        }
+    }
+}
+
+void freeOnHeaps()
+{
+    OnHeap * onheap = vm.onheaps;
+    while(onheap != NULL)
+    {
+        OnHeap * next = onheap->next;
+        freeOnHeap(onheap);
+        onheap = next;
+    }
 }
