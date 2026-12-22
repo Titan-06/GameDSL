@@ -46,10 +46,10 @@ Value popValue()
 // How far down to look a stack; 0 is top
 static Value peek(int distance)
 {
-    return vm.stack[-1 - distance];
+    return vm.stackTop[-1 - distance];
 }
 
-static Bool isFalsey(Value value)
+static bool isFalsey(Value value)
 {
     return (IS_NULL(value) || (IS_BOOL(value) && !AS_BOOL(value)));
 }
@@ -116,6 +116,14 @@ InterpretResult run()
         case OP_MULTIPLY: BINARY_OP(NUMBER_VAL,*); break;
         case OP_DIVIDE: BINARY_OP(NUMBER_VAL,/); break;
         case OP_NOT: pushValue(BOOL_VAL(isFalsey(popValue()))); break;
+        case OP_EQUAL:{
+            Value b = popValue();
+            Value a = popValue();
+            pushValue(BOOL_VAL(valuesEqual(a,b)));
+            break;
+        }
+        case OP_GREATER: BINARY_OP(BOOL_VAL,>); break;
+        case OP_LESS: BINARY_OP(BOOL_VAL,<); break;
         case OP_RETURN:
             printvalue(popValue());
             printf("\n");

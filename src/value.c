@@ -46,3 +46,15 @@ void printvalue(Value value)
     }
     
 }
+
+bool valuesEqual(Value a , Value b)
+{
+    if(a.type != b.type) return false; // Types dont match , returns False instead of error
+    switch(a.type)
+    {
+        case VAL_NUMBER: return (AS_NUMBER(a) == AS_NUMBER(b));
+        case VAL_BOOL: return (AS_BOOL(a) == AS_BOOL(b));
+        case VAL_NULL: return true;
+        default: return false;
+    }
+}

@@ -53,7 +53,7 @@ static char peekNext()
 static bool match(char expected)
 {
     if(isAtEnd()) return false;
-    if(scanner.current[0] == expected) return false;
+    if(scanner.current[0] != expected) return false;
     scanner.current++;
     return true;
 }
