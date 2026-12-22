@@ -30,5 +30,19 @@ void freeValueArray(ValueArray *valarr)
 
 void printvalue(Value value)
 {
-    printf("%g",AS_NUMBER(value));
+    switch (value.type)
+    {
+    case VAL_NUMBER:
+        printf("%g",AS_NUMBER(value));
+        break;
+    case VAL_NULL:
+        printf("null");
+        break;
+    case VAL_BOOL:
+        printf(AS_BOOL(value) ? "true" : "false");
+        break;
+    default:
+        break;
+    }
+    
 }

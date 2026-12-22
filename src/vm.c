@@ -27,7 +27,7 @@ static void runTimeError(const char *format,...)
     // -1 because vm has already advanced to the next bytecode
     size_t instruction = vm.ip - vm.chunk->code - 1;
     int line = vm.chunk->lines[instruction];
-    fprintf("[line %d] in script\n",line);
+    fprintf(stderr,"[line %d] in script\n",line);
     resetStack();
 }
 
@@ -49,6 +49,10 @@ static Value peek(int distance)
     return vm.stack[-1 - distance];
 }
 
+static Bool isFalsey(Value value)
+{
+    return (IS_NULL(value) || (IS_BOOL(value) && !AS_BOOL(value)));
+}
 
 void initVM()
 {
@@ -96,6 +100,9 @@ InterpretResult run()
             pushValue(constant);
             printf("\n");
             break;
+        case OP_NULL: pushValue(NULL_VAL); break;
+        case OP_TRUE: pushValue(BOOL_VAL(true)); break;
+        case OP_FALSE: pushValue(BOOL_VAL(false)); break;
         case OP_NEGATE:
             if(!IS_NUMBER(peek(0)))
             {
@@ -108,6 +115,7 @@ InterpretResult run()
         case OP_SUBTRACT: BINARY_OP(NUMBER_VAL,-); break;
         case OP_MULTIPLY: BINARY_OP(NUMBER_VAL,*); break;
         case OP_DIVIDE: BINARY_OP(NUMBER_VAL,/); break;
+        case OP_NOT: pushValue(BOOL_VAL(isFalsey(popValue()))); break;
         case OP_RETURN:
             printvalue(popValue());
             printf("\n");

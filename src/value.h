@@ -25,7 +25,7 @@ typedef struct{
 #define NULL_VAL ((Value) {VAL_NULL,{.number = 0}})
 #define NUMBER_VAL(value) ((Value) {VAL_NUMBER,{.number = value}})
 // Reverse
-#define AS_BOOL(value) ((value).as.boolean)
+#define AS_BOOL(value) ((value).as.Boolean)
 #define AS_NUMBER(value) ((value).as.number)
 // Check the type
 #define IS_BOOL(value) ((value).type == VAL_BOOL)
