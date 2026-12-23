@@ -79,10 +79,12 @@ void initVM()
 {
     resetStack();
     vm.onheaps = NULL;
+    initTable(&vm.strings);
 }
 
 void freeVM()
 {
+    freeTable(&vm.strings);
     freeOnHeaps();
 }
 

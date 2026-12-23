@@ -3,6 +3,7 @@
 
 #include "chunk.h"
 #include "value.h"
+#include "table.h"
 
 #define STACKMAX 256
 
@@ -13,6 +14,7 @@ typedef struct
     Value stack[STACKMAX];
     Value* stackTop;
     OnHeap * onheaps;
+    Table strings;
 }VM;
 
 typedef enum

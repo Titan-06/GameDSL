@@ -31,6 +31,7 @@ struct OnHeapString
     OnHeap onheap;
     int length;
     char *chars;
+    uint32_t hash;
 };
 
 OnHeapString *takeString(char *chars, int length); // This make a OnHeapString from already allocated string

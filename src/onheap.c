@@ -5,6 +5,7 @@
 #include "onheap.h"
 #include "value.h"
 #include "vm.h"
+#include "table.h"
 
 #define ALLOCATE_ONHEAP(type,onheapType) \
     (type*) allocate_onheap(sizeof(type),onheapType)
@@ -20,25 +21,52 @@ static OnHeap * allocate_onheap(size_t size, OnHeapType type)
     return onheap;
 }
 
-static OnHeapString* allocateString(char *chars,int length)
+static OnHeapString* allocateString(char *chars,int length,uint32_t hash)
 {
     OnHeapString *string = ALLOCATE_ONHEAP(OnHeapString,ONHEAP_STRING);
     string->chars = chars;
     string->length = length;
+    string->hash = hash;
+    tableSet(&vm.strings,string,NULL_VAL);
     return string;
 }
 
-OnHeapString *copyString(const char *chars, int length)
+// FNV 1a hash algorithm is used
+static uint32_t hashString(const char *key,int length)
 {
+    uint32_t hash = 2166136261u;
+    for(int i = 0; i < length; i++)
+    {
+        hash ^= (uint8_t)key[i];
+        hash *= 16777619;
+    }
+    return hash;
+}
+
+OnHeapString *copyString(const char *chars, int length)
+{ 
+    uint32_t hash = hashString(chars,length);
+    // If its already there, just use that
+    OnHeapString * interned = tableFindString(&vm.strings,chars,length,hash);
+    if(interned != NULL) return interned;
+
     char *heapchars = ALLOCATE(char,length + 1);
     memcpy(heapchars,chars,length);
     heapchars[length] = '\0';
-    return allocateString(heapchars,length);
+    return allocateString(heapchars,length,hash);
 }
 
 OnHeapString *takeString(char *chars, int length)
 {
-    return allocateString(chars,length);
+    uint32_t hash = hashString(chars,length);
+
+    OnHeapString * interned = tableFindString(&vm.strings,chars,length,hash);
+    if(interned != NULL)
+    {
+        FREE_ARRAY(char,chars,length);
+        return interned;
+    }
+    return allocateString(chars,length,hash);
 }
 
 void printOnHeap(Value value)
