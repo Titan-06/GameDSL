@@ -10,6 +10,7 @@ typedef enum{
     OP_TRUE,
     OP_FALSE,
     OP_NEGATE,
+    OP_PRINT,
     OP_NOT,
     OP_EQUAL,
     OP_LESS,

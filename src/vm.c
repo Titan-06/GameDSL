@@ -166,9 +166,12 @@ InterpretResult run()
         }
         case OP_GREATER: BINARY_OP(BOOL_VAL,>); break;
         case OP_LESS: BINARY_OP(BOOL_VAL,<); break;
-        case OP_RETURN:
+        case OP_PRINT:
             printvalue(popValue());
             printf("\n");
+            break;
+        case OP_RETURN:
+            // EXIT interpreter for now.
             return INTERPRET_OK;
         
         default:
