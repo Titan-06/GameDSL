@@ -157,6 +157,17 @@ InterpretResult run()
             pushValue(value);
             break;
         }
+        case OP_SET_GLOBAL:
+        {
+            OnHeapString * name = READ_STRING();
+            if(tableSet(&vm.globals,name,peek(0))) // If it is a new key
+            {
+                tableDelete(&vm.globals,name);
+                runTimeError("Undefined Variable '%s'.",name->chars);
+                return INTERPRET_RUNTIME_ERROR;
+            }
+            break;
+        }
         case OP_NEGATE:
             if(!IS_NUMBER(peek(0)))
             {

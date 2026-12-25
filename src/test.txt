@@ -1,3 +1,4 @@
 let fella = "Titan";
-let goodPerson = "a good fella" + fella;
+let goodPerson = "a good fella " + fella;
+goodPerson = goodPerson + " dawg";
 print goodPerson;

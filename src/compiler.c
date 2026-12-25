@@ -33,7 +33,7 @@ typedef enum
     PREC_PRIMARY, 
 }Precedence;
 
-typedef void (*ParseFn)();
+typedef void (*ParseFn)(bool canAssign);
 
 typedef struct 
 {
@@ -188,8 +188,9 @@ static uint8_t parseVariable(const char *errorMessage)
     return identifierConstant(&parser.previous);
 }
 
-static void binary()
+static void binary( bool canAssign)
 {
+    // Remember the operator
     TokenType operatorType = parser.previous.type;
 
     ParseRule * rule = getRule(operatorType);
@@ -213,7 +214,7 @@ static void binary()
     }
 }
 
-static void literal()
+static void literal(bool canAssign)
 {
     TokenType type = parser.previous.type;
     switch(type)
@@ -226,37 +227,44 @@ static void literal()
 }
 
 
-static void grouping()
+static void grouping(bool canAssign)
 {
     // Consumes any expression inside the brackets , and then the closing bracket
     expression();
     consume(TOKEN_RIGHT_PAREN,"Expected ')' after experssion.");
 }
 
-static void number()
+static void number(bool canAssign)
 {
     double value = strtod(parser.previous.start,NULL);
     emitConstant(NUMBER_VAL(value));
 }
 
-static void string()
+static void string(bool canAssign)
 {
     // The +1 and -2 trim the quotation marks
     emitConstant(ONHEAP_VAL(copyString(parser.previous.start + 1,parser.previous.length-2)));
 }
 
-static void namedVariable(Token name)
+static void namedVariable(Token name, bool canAssign)
 {
     uint8_t arg = identifierConstant(&name); // arg is index to the constant hash table 
-    emitByteS(OP_GET_GLOBAL,arg);
+    
+    if(canAssign && match(TOKEN_EQUAL))
+    {
+        expression();
+        emitByteS(OP_SET_GLOBAL,arg);
+    }else{
+        emitByteS(OP_GET_GLOBAL,arg);
+    }
 }
 
-static void variable()
+static void variable(bool canAssign)
 {
-    namedVariable(parser.previous);
+    namedVariable(parser.previous,canAssign);
 }
 
-static void unary()
+static void unary(bool canAssign)
 {
     TokenType opertaorType = parser.previous.type;
 
@@ -322,13 +330,20 @@ static void parsePrecedence(Precedence precedence)
         return;
     }
 
-    prefixRule();
+    bool canAssign = precedence <= PREC_ASSIGNMENT;
+    prefixRule(canAssign);
 
     while (precedence <= getRule(parser.current.type)->precedence)
     {
         advance();
         ParseFn infixRule = getRule(parser.previous.type)->infix;
-        infixRule();
+        infixRule(canAssign);
+    }
+
+    // Assignment aint valid if we already in some expression 
+    if(canAssign && match(TOKEN_EQUAL))
+    {
+        error("Invalid assignment target.");
     }
 }
 
