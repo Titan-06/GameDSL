@@ -10,6 +10,8 @@ typedef enum{
     OP_TRUE,
     OP_FALSE,
     OP_POP,
+    OP_DEFINE_GLOBAL,
+    OP_GET_GLOBAL,
     OP_NEGATE,
     OP_PRINT,
     OP_NOT,

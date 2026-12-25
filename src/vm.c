@@ -80,11 +80,13 @@ void initVM()
     resetStack();
     vm.onheaps = NULL;
     initTable(&vm.strings);
+    initTable(&vm.globals);
 }
 
 void freeVM()
 {
     freeTable(&vm.strings);
+    freeTable(&vm.globals);
     freeOnHeaps();
 }
 
@@ -94,6 +96,10 @@ InterpretResult run()
 {
     #define READ_BYTE() (*vm.ip++)
     #define READ_CONSTANT() (vm.chunk->constants.values[READ_BYTE()])
+    
+    // Constant is treated as the index
+    #define READ_STRING() AS_STRING(READ_CONSTANT()) 
+    
     //Do while is done to ensure they are in the same scope
     #define BINARY_OP(valueType,op) \  
         do{ \
@@ -132,6 +138,25 @@ InterpretResult run()
         case OP_TRUE: pushValue(BOOL_VAL(true)); break;
         case OP_FALSE: pushValue(BOOL_VAL(false)); break;
         case OP_POP: popValue(); break;
+        case OP_DEFINE_GLOBAL:
+        {
+            OnHeapString * name = READ_STRING();
+            tableSet(&vm.globals,name,peek(0));
+            popValue();
+            break;
+        }
+        case OP_GET_GLOBAL:
+        {
+            OnHeapString * name = READ_STRING();
+            Value value;
+            if(!tableGet(&vm.globals,name,&value))
+            {
+                runTimeError("Undefined Variable '%s'.",name->chars);
+                return INTERPRET_RUNTIME_ERROR;
+            }
+            pushValue(value);
+            break;
+        }
         case OP_NEGATE:
             if(!IS_NUMBER(peek(0)))
             {
@@ -182,6 +207,7 @@ InterpretResult run()
 
     #undef READ_BYTE
     #undef READ_CONSTANT
+    #undef READ_STRING
     #undef BINARY_OP
 }
 

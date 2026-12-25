@@ -15,6 +15,7 @@ typedef struct
     Value* stackTop;
     OnHeap * onheaps;
     Table strings;
+    Table globals;
 }VM;
 
 typedef enum

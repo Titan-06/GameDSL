@@ -130,7 +130,7 @@ OnHeapString * tableFindString(Table *table,const char *chars, int length,uint32
             // Stop if we find an empty bucket
             if(IS_NULL(entry->value)) return NULL;
         }else if(entry->key->length == length && entry->key->hash == hash && 
-                    memcmp(entry->key->chars,chars,length+1) == 0)
+                    memcmp(entry->key->chars,chars,length) == 0)
         {
             // We found our string 
             return entry->key;
