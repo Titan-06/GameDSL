@@ -131,6 +131,7 @@ InterpretResult run()
         case OP_NULL: pushValue(NULL_VAL); break;
         case OP_TRUE: pushValue(BOOL_VAL(true)); break;
         case OP_FALSE: pushValue(BOOL_VAL(false)); break;
+        case OP_POP: popValue(); break;
         case OP_NEGATE:
             if(!IS_NUMBER(peek(0)))
             {

@@ -46,6 +46,8 @@ int disassembleInstruction(Chunk *chunk, int offset)
         return simpleInstruction("OP_TRUE",offset);
     case OP_FALSE:
         return simpleInstruction("OP_FALSE",offset);
+    case OP_POP:
+        return simpleInstruction("OP_POP",offset);
     case OP_NOT:
         return simpleInstruction("OP_NOT",offset);
     case OP_NEGATE:

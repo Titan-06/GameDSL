@@ -9,6 +9,7 @@ typedef enum{
     OP_NULL,
     OP_TRUE,
     OP_FALSE,
+    OP_POP,
     OP_NEGATE,
     OP_PRINT,
     OP_NOT,
