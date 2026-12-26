@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "common.h"
 #include "compiler.h"
@@ -42,8 +43,22 @@ typedef struct
     Precedence precedence;
 }ParseRule;
 
+typedef struct
+{
+    Token name;
+    int depth;
+}Local;
+
+typedef struct
+{
+    Local locals[UINT8_COUNT];
+    int localCount;
+    int scopeDepth;
+}Compiler;
+
 
 Parser parser;
+Compiler * current = NULL; // We need different compilers alive at same time
 Chunk * compilingChunk;
 
 static Chunk *currentChunk()
@@ -132,6 +147,15 @@ static void emitByteS(uint8_t byte1, uint8_t byte2)
     emitByte(byte2);
 }
 
+static int emitJump(uint8_t instruction)
+{
+    emitByte(instruction);
+    // Using two byte operand beacuse we will need larger jump distances
+    emitByte(0xFF);
+    emitByte(0xFF);
+    return currentChunk()->count - 2;
+}
+
 static void emitReturn()
 {
     emitByte(OP_RETURN);
@@ -149,9 +173,30 @@ static uint8_t makeConstant(Value number)
     return constant;
 }
 
+static void patchJump(int offset)
+{
+    // -2 is adjust for the bytecode for the jump offset itself
+    int jump = currentChunk()->count - offset -2;
+
+    if(jump > UINT8_MAX)
+    {
+        error("Too much code to jump over.");
+    }
+
+    currentChunk()->code[offset] = (jump >> 8) & 0xFF;
+    currentChunk()->code[offset + 1] = jump & 0xFF;
+}
+
 static void emitConstant(Value number)
 {
     emitByteS(OP_CONSTANT,makeConstant(number));
+}
+
+static void initCompiler(Compiler * compiler)
+{
+    compiler->localCount = 0;
+    compiler->scopeDepth = 0;
+    current = compiler;
 }
 
 static void endCompiler()
@@ -166,14 +211,40 @@ static void endCompiler()
     #endif
 }
 
+static void beginScope()
+{
+    current->scopeDepth++;
+}
+static void endScope()
+{
+    current->scopeDepth--;
+    // Run till we pop all the values above our current tscope depth
+    while(current->localCount > 0 && current->locals[current->localCount - 1].depth > current->scopeDepth)
+    {
+        emitByte(OP_POP);
+        current->localCount--;
+    }
+}
+
 static void expression();
 static void statement();
 static void declaration();
 static ParseRule * getRule(TokenType type);
 static void parsePrecedence(Precedence precedence);
 
+static void markInitialized()
+{
+    current->locals[current->localCount - 1].depth = current->scopeDepth;
+}
+
 static void defineVariable(uint8_t global)
 {
+    if(current->scopeDepth > 0)
+    {
+        // This stops the use of the variable until its initialzed
+        markInitialized();
+        return;
+    }
     emitByteS(OP_DEFINE_GLOBAL,global); // global is the index here
 }
 
@@ -182,9 +253,69 @@ static uint8_t identifierConstant(Token *name)
     return makeConstant(ONHEAP_VAL(copyString(name->start,name->length)));
 }
 
+static bool identifiersEqual(Token *a,Token *b)
+{
+    if(a->length != b->length) return false;
+    return memcmp(a->start,b->start,a->length) == 0;
+}
+
+static int resolveLocal(Compiler *compiler,Token *name)
+{
+    for(int i = compiler->localCount - 1; i >= 0; i--)
+    {
+        Local *local = &compiler->locals[i];
+        if(identifiersEqual(&local->name,name))
+        {
+            if(local->depth == -1) error("Can't read local variable in its own intializer.");                     
+            return i;
+        }
+    }
+    return -1;
+}
+
+static void addLocal(Token name)
+{
+    if(current->localCount == UINT8_COUNT)
+    {
+        error("Too many local variables in a function.");
+        return;
+    }
+
+    Local * local = &current->locals[current->localCount++];
+    // The string here is directly from the token of the identifer which stores name directly from source code
+    local->name = name; 
+    local->depth = -1; // uinitizalized
+}
+
+static void declareVariable()
+{
+    // GLobal variables are implicity declared
+    if(current->scopeDepth == 0) return;
+
+    Token *name = &parser.previous;
+    // To see if we have another variable declared in the same scope with same name
+    for(int i = current->localCount - 1; i >= 0; i--)
+    {
+        Local *local = &current->locals[i];
+        if(local->depth != -1 && local->depth < current->scopeDepth)
+        {
+            break;
+        }
+        if(identifiersEqual(name,&local->name))
+        {
+            error("Already variable with this name in scope.");
+        }
+    }
+    addLocal(*name);
+}
+
 static uint8_t parseVariable(const char *errorMessage)
 {
     consume(TOKEN_IDENTIFIER,errorMessage);
+
+    declareVariable();
+    if(current->scopeDepth > 0) return 0; // Anything thats not global scope
+
     return identifierConstant(&parser.previous);
 }
 
@@ -248,14 +379,23 @@ static void string(bool canAssign)
 
 static void namedVariable(Token name, bool canAssign)
 {
-    uint8_t arg = identifierConstant(&name); // arg is index to the constant hash table 
-    
+    uint8_t getOp,setOp;
+    int arg = resolveLocal(current,&name);  
+    if(arg != -1)
+    {
+        getOp = OP_GET_LOCAL;
+        setOp = OP_SET_LOCAL;
+    }else{
+        arg = identifierConstant(&name);
+        getOp = OP_GET_GLOBAL;
+        setOp = OP_SET_GLOBAL;
+    }
     if(canAssign && match(TOKEN_EQUAL))
     {
         expression();
-        emitByteS(OP_SET_GLOBAL,arg);
+        emitByteS(setOp,(uint8_t)arg);
     }else{
-        emitByteS(OP_GET_GLOBAL,arg);
+        emitByteS(getOp,(uint8_t)arg);
     }
 }
 
@@ -357,6 +497,15 @@ static void expression()
     parsePrecedence(PREC_ASSIGNMENT);
 }
 
+static void block()
+{
+    while(!check(TOKEN_RIGHT_BRACE) && !check(TOKEN_EOF))
+    {
+        declaration();
+    }
+    consume(TOKEN_RIGHT_BRACE,"Expect '}' after a block.");
+}
+
 static void varDeclaration()
 {
     uint8_t global = parseVariable("Expect a variable name.");
@@ -370,6 +519,29 @@ static void varDeclaration()
     }
     consume(TOKEN_SEMICOLON,"Expect ';' after variable declaration.");
     defineVariable(global);
+}
+
+static void ifStatement()
+{
+    // By how calculation is done,
+    // If, If is false , ip goes to OP_POP and then executes the else statement
+    // If, If is true, ip skips the jump, executes the then branch and then jumps skipping else
+    consume(TOKEN_LEFT_PAREN,"Expect '(' after an if.");
+    expression();
+    consume(TOKEN_RIGHT_PAREN,"Expect ')' after an condition.");
+
+    int thenJump = emitJump(OP_JUMP_IF_FALSE);
+    emitByte(OP_POP);
+    statement();
+
+    int elseJump = emitJump(OP_JUMP);
+
+    patchJump(thenJump);
+    emitByte(OP_POP);
+
+    if(match(TOKEN_ELSE)) statement();
+
+    patchJump(elseJump);
 }
 
 static void expressionStatement()
@@ -430,7 +602,17 @@ static void statement()
     if(match(TOKEN_PRINT))
     {
         printStatement();
-    }else{
+    }else if(match(TOKEN_IF))
+    {
+        ifStatement();
+    }
+    else if(match(TOKEN_LEFT_BRACE))
+    {
+        beginScope();
+        block();
+        endScope();
+    }
+    else{
         expressionStatement();
     }
 }
@@ -438,6 +620,10 @@ static void statement()
 bool compile(const char *source,Chunk * chunk)
 {
     initScanner(source);
+
+    Compiler compiler;
+    initCompiler(&compiler);
+
     compilingChunk = chunk;
     parser.hadError = false;
     parser.panicMode = false;

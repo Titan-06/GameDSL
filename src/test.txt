@@ -1,4 +1,9 @@
 let fella = "Titan";
-let goodPerson = "a good fella " + fella;
-goodPerson = goodPerson + " dawg";
-print goodPerson;
+let goodPerson = "Titan";
+if (fella == goodPerson)
+{
+    let status = "dawg";
+    print "I am goated " + status;
+}else{
+    print "I am a nothing burger.";
+}
