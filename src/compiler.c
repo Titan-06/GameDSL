@@ -248,6 +248,18 @@ static void defineVariable(uint8_t global)
     emitByteS(OP_DEFINE_GLOBAL,global); // global is the index here
 }
 
+static void and_(bool canAssign)
+{
+    // Jump directly if the first condition is false
+    int endJump = emitJump(OP_JUMP_IF_FALSE);
+
+    // else pop the evaluated value off the stack and then evaluate next expression
+    emitByte(OP_POP);
+    parsePrecedence(PREC_AND);
+
+    patchJump(endJump);
+}
+
 static uint8_t identifierConstant(Token *name)
 {
     return makeConstant(ONHEAP_VAL(copyString(name->start,name->length)));
@@ -371,6 +383,19 @@ static void number(bool canAssign)
     emitConstant(NUMBER_VAL(value));
 }
 
+static void or_(bool canAssign)
+{
+    
+    int elseJump = emitJump(OP_JUMP_IF_FALSE); // If its falsy , it does a tiny jump and just skips the next JUMP statement
+    int endJump = emitJump(OP_JUMP); // If the value is truthy it jumps and goes directly to exuting code 
+
+    patchJump(elseJump);
+    emitByte(OP_POP);
+
+    parsePrecedence(PREC_OR);
+    patchJump(endJump);
+}
+
 static void string(bool canAssign)
 {
     // The +1 and -2 trim the quotation marks
@@ -443,14 +468,14 @@ ParseRule rules[] = {
   [TOKEN_IDENTIFIER]    = {variable,     NULL,   PREC_NONE},
   [TOKEN_STRING]        = {string,     NULL,   PREC_NONE},
   [TOKEN_NUMBER]        = {number,   NULL,   PREC_NONE},
-  [TOKEN_AND]           = {NULL,     NULL,   PREC_NONE},
+  [TOKEN_AND]           = {NULL,     and_,   PREC_AND},
   [TOKEN_ELSE]          = {NULL,     NULL,   PREC_NONE},
   [TOKEN_FALSE]         = {literal,     NULL,   PREC_NONE},
   [TOKEN_FOR]           = {NULL,     NULL,   PREC_NONE},
   [TOKEN_FN]           = {NULL,     NULL,   PREC_NONE},
   [TOKEN_IF]            = {NULL,     NULL,   PREC_NONE},
   [TOKEN_NULL]           = {literal,     NULL,   PREC_NONE},
-  [TOKEN_OR]            = {NULL,     NULL,   PREC_NONE},
+  [TOKEN_OR]            = {NULL,     or_,   PREC_OR},
   [TOKEN_PRINT]         = {NULL,     NULL,   PREC_NONE},
   [TOKEN_RETURN]        = {NULL,     NULL,   PREC_NONE},
   [TOKEN_TRUE]          = {literal,     NULL,   PREC_NONE},

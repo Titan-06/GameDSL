@@ -1,9 +1,8 @@
-let fella = "Titan";
-let goodPerson = "Titan";
-if (fella == goodPerson)
+let x = 80;
+let y = 50;
+if(x < y or (x > y and x == 80))
 {
-    let status = "dawg";
-    print "I am goated " + status;
+    print "It works!";
 }else{
-    print "I am a nothing burger.";
+    print "No :(";
 }
