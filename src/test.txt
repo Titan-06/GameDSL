@@ -1,8 +1,6 @@
-let x = 80;
-let y = 50;
-if(x < y or (x > y and x == 80))
+let x = 0;
+while(x < 5)
 {
-    print "It works!";
-}else{
-    print "No :(";
+    print "YAY LOOP";
+    x = x + 1;
 }
