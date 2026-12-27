@@ -126,9 +126,9 @@ static TokenType identifierType()
             {
                 switch(scanner.start[1])
                 {
-                    case 'a': return checkWord(1,3,"lse",TOKEN_FALSE);
-                    case 'n': return checkWord(1,0,"",TOKEN_FN);
-                    case 'o': return checkWord(1,1,"r",TOKEN_FOR);
+                    case 'a': return checkWord(2,3,"lse",TOKEN_FALSE);
+                    case 'n': return checkWord(2,0,"",TOKEN_FN);
+                    case 'o': return checkWord(2,1,"r",TOKEN_FOR);
                 }
             }
             break;

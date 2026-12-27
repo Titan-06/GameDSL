@@ -1,6 +1,4 @@
-let x = 0;
-while(x < 5)
+for(let x = 0; x < 5 ; x = x + 1)
 {
     print "YAY LOOP";
-    x = x + 1;
 }
