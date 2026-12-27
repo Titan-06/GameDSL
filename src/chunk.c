@@ -9,6 +9,7 @@ void initChunk(Chunk *chunk)
     chunk->capacity = 0;
     chunk->count = 0;
     chunk->code = NULL;
+    chunk->lines = NULL;
     initValueArray(&chunk->constants);
 }
 

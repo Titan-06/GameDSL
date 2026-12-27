@@ -21,6 +21,16 @@ static OnHeap * allocate_onheap(size_t size, OnHeapType type)
     return onheap;
 }
 
+OnHeapFunction * newFunction()
+{
+    OnHeapFunction * function = ALLOCATE_ONHEAP(OnHeapFunction,ONHEAP_FUNCTION);
+
+    function->arity = 0;
+    function->name = NULL;
+    initChunk(&function->chunk);
+    return function;
+}
+
 static OnHeapString* allocateString(char *chars,int length,uint32_t hash)
 {
     OnHeapString *string = ALLOCATE_ONHEAP(OnHeapString,ONHEAP_STRING);
@@ -56,6 +66,16 @@ OnHeapString *copyString(const char *chars, int length)
     return allocateString(heapchars,length,hash);
 }
 
+static void printFunction(OnHeapFunction* function)
+{
+    if(function->name == NULL)
+    {
+        printf("<script>");
+        return;
+    }
+    printf("<fn %s>",function->name->chars);
+}
+
 OnHeapString *takeString(char *chars, int length)
 {
     uint32_t hash = hashString(chars,length);
@@ -75,6 +95,9 @@ void printOnHeap(Value value)
     {
         case ONHEAP_STRING:
             printf("%s",AS_CSTRING(value));
+            break;
+        case ONHEAP_FUNCTION:
+            printFunction(AS_FUNCTION(value));
             break;
     }
 }

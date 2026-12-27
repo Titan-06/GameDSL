@@ -1,14 +1,28 @@
 #ifndef VM_H
 #define VM_H
 
+#include "onheap.h"
 #include "chunk.h"
 #include "value.h"
 #include "table.h"
 
-#define STACKMAX 256
+#define FRAMES_MAX 64
+
+#define STACKMAX (FRAMES_MAX * UINT8_COUNT)
+
+typedef struct
+{
+    OnHeapFunction* function;
+    uint8_t *ip;
+    Value *slots;
+}CallFrame;
+
 
 typedef struct 
 {
+    CallFrame frames[FRAMES_MAX];
+    int framecount;
+
     Chunk *chunk;
     uint8_t *ip;
     Value stack[STACKMAX];
@@ -29,7 +43,7 @@ extern VM vm;
 
 void initVM();
 void freeVM();
-InterpretResult interpret(char *source);
+InterpretResult interpret(const char *source);
 
 void pushValue(Value value);
 Value popValue();

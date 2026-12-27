@@ -2,11 +2,14 @@
 #define ONHEAP_H
 
 #include "common.h"
+#include "chunk.h"
 #include "value.h"
 
 #define ONHEAP_TYPE(value) (AS_ONHEAP(value)->type)
 #define IS_STRING(value) isOnHeapType(value,ONHEAP_STRING)
+#define IS_FUNCTION(value) isOnHeapType(value,ONHEAP_FUNCTION)
 
+#define AS_FUNCTION(value) ((OnHeapFunction *)AS_ONHEAP(value))
 #define AS_STRING(value) ((OnHeapString *)AS_ONHEAP(value))
 #define AS_CSTRING(value) (((OnHeapString *)AS_ONHEAP(value))->chars)
 
@@ -14,6 +17,7 @@
 typedef enum 
 {
     ONHEAP_STRING,
+    ONHEAP_FUNCTION,
 }OnHeapType;
 
 
@@ -22,6 +26,15 @@ struct OnHeap
     OnHeapType type;
     struct OnHeap *next;
 };
+
+typedef struct 
+{
+    OnHeap onheap;
+    int arity; // No of parameters it expects
+    Chunk chunk; // Functions own code
+    OnHeapString * name;
+}OnHeapFunction;
+
 
 // Having OnHeap first, you can safely type cast between OnHeap* and OnHeapString*
 // C mandates that , there is no padding at the begining
@@ -34,6 +47,7 @@ struct OnHeapString
     uint32_t hash;
 };
 
+OnHeapFunction * newFunction();
 OnHeapString *takeString(char *chars, int length); // This make a OnHeapString from already allocated string
 OnHeapString *copyString(const char *chars, int length); // This allocates the string and then makes the OnHeapString
 

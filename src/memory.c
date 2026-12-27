@@ -26,6 +26,13 @@ static void freeOnHeap(OnHeap * onheap)
             FREE(OnHeapString,onheap);
             break;
         }
+        case ONHEAP_FUNCTION:
+        {
+            OnHeapFunction * function = (OnHeapFunction *)onheap;
+            freeChunk(&function->chunk);
+            FREE(OnHeapFunction,onheap);
+            break;
+        }
     }
 }
 

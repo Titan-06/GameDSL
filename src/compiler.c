@@ -49,8 +49,18 @@ typedef struct
     int depth;
 }Local;
 
-typedef struct
+typedef enum
 {
+    TYPE_FUNCTION,
+    TYPE_SCRIPT,
+}FunctionType;
+
+typedef struct Compiler
+{
+    struct Compiler * enclosing;
+    OnHeapFunction *function;
+    FunctionType type;
+
     Local locals[UINT8_COUNT];
     int localCount;
     int scopeDepth;
@@ -63,7 +73,7 @@ Chunk * compilingChunk;
 
 static Chunk *currentChunk()
 {
-    return compilingChunk;
+    return &current->function->chunk;
 }
 
 static void errorAt(Token *token, const char *message)
@@ -204,23 +214,41 @@ static void emitConstant(Value number)
     emitByteS(OP_CONSTANT,makeConstant(number));
 }
 
-static void initCompiler(Compiler * compiler)
+static void initCompiler(Compiler * compiler,FunctionType type)
 {
+    compiler->enclosing = current;
+    compiler->function = NULL;
+    compiler->type = type;
     compiler->localCount = 0;
     compiler->scopeDepth = 0;
+    compiler->function = newFunction();
     current = compiler;
+
+    if(type != TYPE_SCRIPT)
+    {
+        current->function->name = copyString(parser.previous.start,parser.previous.length);
+    }
+
+    // The compiler is claiming the slot zero for VM's use
+    Local *local =&current->locals[current->localCount++];
+    local->depth = 0;
+    local->name.start = "";
+    local->name.length = 0;
 }
 
-static void endCompiler()
+static OnHeapFunction* endCompiler()
 {
     emitReturn();
+    OnHeapFunction *function = current->function; 
 
     #ifdef DEBUG_PRINT_CODE
         if(!parser.hadError)
         {
-            disassembleChunk(currentChunk(),"code");
-        }
+            disassembleChunk(currentChunk(),function->name != NULL ? function->name->chars : "<script>");
+        }  
     #endif
+    current = current->enclosing;
+    return function;
 }
 
 static void beginScope()
@@ -246,6 +274,7 @@ static void parsePrecedence(Precedence precedence);
 
 static void markInitialized()
 {
+    if(current->scopeDepth == 0) return;
     current->locals[current->localCount - 1].depth = current->scopeDepth;
 }
 
@@ -543,6 +572,46 @@ static void block()
     consume(TOKEN_RIGHT_BRACE,"Expect '}' after a block.");
 }
 
+static void function(FunctionType type)
+{
+    Compiler compiler;
+    initCompiler(&compiler,type);
+    beginScope();
+
+    // Compiler the paramter list 
+    consume(TOKEN_LEFT_PAREN,"Expect '(' after a function name.");
+    if(!check(TOKEN_RIGHT_PAREN))
+    {
+        do{
+            current->function->arity++;
+            if(current->function->arity > 255)
+            {
+                errorAtCurrent("Cant have more than 255 parameters.");
+            }
+            uint8_t paramConstant = parseVariable("Expect a parameter name.");
+            defineVariable(paramConstant);
+        }while(match(TOKEN_COMMA));
+    }
+    consume(TOKEN_RIGHT_PAREN,"Expect ')' after the parameters.");
+
+    // The body
+    consume(TOKEN_LEFT_BRACE,"Expect '{' before a function body.");
+    block();
+
+    // Create a function object
+    OnHeapFunction * function = endCompiler();
+    emitByteS(OP_CONSTANT,makeConstant(ONHEAP_VAL(function)));
+
+}
+
+static void fnDeclaration()
+{
+    uint8_t global = parseVariable("Expect function name.");
+    markInitialized();
+    function(TYPE_FUNCTION);
+    defineVariable(global);
+}
+
 static void varDeclaration()
 {
     uint8_t global = parseVariable("Expect a variable name.");
@@ -697,7 +766,11 @@ static void synchronize()
 
 static void declaration()
 {
-    if(match(TOKEN_LET))
+    if(match(TOKEN_FN))
+    {
+        fnDeclaration();
+    }
+    else if(match(TOKEN_LET))
     {
         varDeclaration();
     }else{
@@ -734,14 +807,13 @@ static void statement()
     }
 }
 
-bool compile(const char *source,Chunk * chunk)
+OnHeapFunction* compile(const char *source)
 {
     initScanner(source);
 
     Compiler compiler;
-    initCompiler(&compiler);
+    initCompiler(&compiler,TYPE_SCRIPT);
 
-    compilingChunk = chunk;
     parser.hadError = false;
     parser.panicMode = false;
 
@@ -751,7 +823,6 @@ bool compile(const char *source,Chunk * chunk)
         declaration();
     }
 
-    endCompiler();
-
-    return !parser.hadError;
+    OnHeapFunction* function = endCompiler();
+    return parser.hadError ? NULL : function;
 }
