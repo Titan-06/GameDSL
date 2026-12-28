@@ -2,6 +2,7 @@
 #include <stdarg.h>
 #include <string.h>
 #include <time.h>
+#include <math.h>
 
 #include "common.h"
 #include "debug.h"
@@ -12,12 +13,28 @@
 
 VM vm;
 
+static void runTimeError(const char *format,...);
 // Native functions YAYY
-static Value clockNative(int argCount, Value *args)
+static bool clockNative(int argCount, Value *args,Value *result)
 {
-    return NUMBER_VAL((double) clock() / CLOCKS_PER_SEC);
+    // Checking the argunments
+    if(argCount != 0){
+        runTimeError("clock() expects no argunments.");
+        return false;
+    }
+    *result = NUMBER_VAL((double) clock() / CLOCKS_PER_SEC);
+    return true;
 }
 
+static bool sqrtNative(int argcount, Value *args,Value *result)
+{
+    if(argcount != 1 || !IS_NUMBER(args[0])){
+        runTimeError("sqrt() expects only one number argunment.");
+        return false;
+    }
+    *result = NUMBER_VAL(sqrt(AS_NUMBER(args[0])));
+    return true;
+}
 
 // Remember the StackTop always points past the top element 
 // (So empty stack is it pointing at index 0)
@@ -40,7 +57,6 @@ static void runTimeError(const char *format,...)
     CallFrame * frame = &vm.frames[vm.framecount - 1];
     size_t instruction = frame->ip - frame->function->chunk.code - 1;
     int line = frame->function->chunk.lines[instruction];
-    fprintf(stderr,"[line %d] in script\n",line);
 
     for(int i = vm.framecount - 1; i >= 0; i--)
     {
@@ -49,7 +65,7 @@ static void runTimeError(const char *format,...)
 
         // -1 because the ip is at next instruction to be executed
         size_t instruction = frame->ip - function->chunk.code - 1; // Byte offset
-        fprintf(stderr,"[line %d] in",function->chunk.lines[instruction]);
+        fprintf(stderr,"[line %d] in ",function->chunk.lines[instruction]);
 
         if(function->name == NULL)
         {
@@ -126,7 +142,11 @@ static bool callValue(Value callee,int argcount)
         case ONHEAP_NATIVE:
         {
             NativeFn native = AS_NATIVE(callee);
-            Value result = native(argcount,vm.stackTop-argcount);
+            Value result = NULL_VAL;
+            // Functions fails for any reason (runTime error has alreaady ran inside the fn)
+            if(!native(argcount,vm.stackTop-argcount,&result)){
+                return false;
+            }
             vm.stackTop -= argcount + 1;
             pushValue(result);
             return true;
@@ -171,6 +191,7 @@ void initVM()
     initTable(&vm.globals);
 
     defineNative("clock",clockNative);
+    defineNative("sqrt",sqrtNative);
 }
 
 void freeVM()

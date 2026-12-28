@@ -38,7 +38,7 @@ typedef struct
     OnHeapString * name;
 }OnHeapFunction;
 
-typedef Value (*NativeFn) (int argcount,Value *args);
+typedef bool (*NativeFn) (int argcount,Value *args,Value * result);
 
 typedef struct{
     OnHeap onheap;
