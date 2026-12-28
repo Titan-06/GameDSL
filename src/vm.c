@@ -33,6 +33,25 @@ static void runTimeError(const char *format,...)
     size_t instruction = frame->ip - frame->function->chunk.code - 1;
     int line = frame->function->chunk.lines[instruction];
     fprintf(stderr,"[line %d] in script\n",line);
+
+    for(int i = vm.framecount - 1; i >= 0; i--)
+    {
+        CallFrame* frame = &vm.frames[i];
+        OnHeapFunction * function = frame->function;
+
+        // -1 because the ip is at next instruction to be executed
+        size_t instruction = frame->ip - function->chunk.code - 1; // Byte offset
+        fprintf(stderr,"[line %d] in",function->chunk.lines[instruction]);
+
+        if(function->name == NULL)
+        {
+            fprintf(stderr,"script\n");
+        }else{
+            fprintf(stderr,"%s()\n",function->name->chars);
+        }
+    }
+
+    resetStack();
 }
 
 void pushValue(Value value)
@@ -51,6 +70,47 @@ Value popValue()
 static Value peek(int distance)
 {
     return vm.stackTop[-1 - distance];
+}
+
+static bool call(OnHeapFunction* function,int argcount)
+{
+    if(function->arity != argcount)
+    {
+        runTimeError("Expected %d argunments but got %d.",function->arity,argcount);
+        return false;
+    }
+    if(vm.framecount == FRAMES_MAX)
+    {
+        runTimeError("Stack Overflow.");
+        return false;
+    }
+
+    CallFrame * frame = &vm.frames[vm.framecount++];
+    frame->function = function;
+    frame->ip = function->chunk.code;
+
+    // Getting the call frame
+    frame->slots = vm.stackTop - argcount - 1;
+    return true;
+}
+
+static bool callValue(Value callee,int argcount)
+{
+    // The value needs to be a function 
+    if(IS_ONHEAP(callee))
+    {
+        switch (ONHEAP_TYPE(callee))
+        {
+        case ONHEAP_FUNCTION:
+            return call(AS_FUNCTION(callee),argcount);
+        
+        default:
+            break;
+        }
+    }
+
+    runTimeError("Can only call functions and classes.");
+    return false;
 }
 
 static bool isFalsey(Value value)
@@ -244,9 +304,33 @@ InterpretResult run()
             frame->ip -= offset;
             break;
         }
+        case OP_CALL:
+        {
+            int argcount = READ_BYTE();
+            if(!callValue(peek(argcount),argcount))
+            {
+                return INTERPRET_RUNTIME_ERROR;
+            }
+            frame = &vm.frames[vm.framecount - 1];
+            break;
+        }
         case OP_RETURN:
-            // EXIT interpreter for now.
-            return INTERPRET_OK;
+        {
+            Value result = popValue();
+
+            vm.framecount--;
+            if(vm.framecount == 0)
+            {
+                popValue();
+                return INTERPRET_OK;
+            }
+
+            vm.stackTop = frame->slots;
+            pushValue(result);
+
+            frame = &vm.frames[vm.framecount - 1];
+            break;
+        }
         
         default:
             break;
@@ -266,10 +350,7 @@ InterpretResult interpret(const char *source)
     if(function == NULL) return INTERPRET_COMPILE_ERROR;
 
     pushValue(ONHEAP_VAL(function));
-    CallFrame* frame = &vm.frames[vm.framecount++];
-    frame->function = function;
-    frame->ip = function->chunk.code;
-    frame->slots = vm.stack;
+    callValue(ONHEAP_VAL(function),0);
 
     return run();
 }

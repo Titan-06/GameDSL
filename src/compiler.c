@@ -180,6 +180,7 @@ static int emitJump(uint8_t instruction)
 
 static void emitReturn()
 {
+    emitByte(OP_NULL);
     emitByte(OP_RETURN);
 }
 
@@ -287,6 +288,27 @@ static void defineVariable(uint8_t global)
         return;
     }
     emitByteS(OP_DEFINE_GLOBAL,global); // global is the index here
+}
+
+static uint8_t argunmentList()
+{
+    uint8_t argcount = 0;
+    if(!check(TOKEN_RIGHT_PAREN))
+    {
+        do{
+            expression();
+
+            if(argcount == 255)
+            {
+                error("Cant have more than 255 argunments.");
+            }
+
+            argcount++;
+        }while(match(TOKEN_COMMA));
+    }
+
+    consume(TOKEN_RIGHT_PAREN,"Expect ')' after argunment.");
+    return argcount;
 }
 
 static void and_(bool canAssign)
@@ -398,6 +420,12 @@ static void binary( bool canAssign)
     }
 }
 
+static void call(bool canAssign)
+{
+    uint8_t argcount = argunmentList();
+    emitByteS(OP_CALL,argcount);
+}
+
 static void literal(bool canAssign)
 {
     TokenType type = parser.previous.type;
@@ -487,7 +515,7 @@ static void unary(bool canAssign)
 
 // Prefix , infix and precedence Table 
 ParseRule rules[] = {
-  [TOKEN_LEFT_PAREN]    = {grouping, NULL,   PREC_NONE},
+  [TOKEN_LEFT_PAREN]    = {grouping, call,   PREC_CALL},
   [TOKEN_RIGHT_PAREN]   = {NULL,     NULL,   PREC_NONE},
   [TOKEN_LEFT_BRACE]    = {NULL,     NULL,   PREC_NONE}, 
   [TOKEN_RIGHT_BRACE]   = {NULL,     NULL,   PREC_NONE},
@@ -717,6 +745,23 @@ static void printStatement()
     emitByte(OP_PRINT);
 }
 
+static void returnStatement()
+{
+    if(current->type == TYPE_SCRIPT)
+    {
+        error("Can't return from top-level code.");
+    }
+
+    if(match(TOKEN_SEMICOLON))
+    {
+        emitReturn();
+    }else{
+        expression();
+        consume(TOKEN_SEMICOLON,"Expect ';' after a return value.");
+        emitByte(OP_RETURN);
+    }
+}
+
 static void whileStatement()
 {
     int loopStart = currentChunk()->count; // Record where to jump back to, once body is execeuted 
@@ -791,6 +836,9 @@ static void statement()
     else if(match(TOKEN_FOR))
     {
         forStatement();
+    }else if(match(TOKEN_RETURN))
+    {
+        returnStatement();
     }
     else if(match(TOKEN_WHILE))
     {
