@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
+#include <time.h>
 
 #include "common.h"
 #include "debug.h"
@@ -10,6 +11,13 @@
 #include "memory.h"
 
 VM vm;
+
+// Native functions YAYY
+static Value clockNative(int argCount, Value *args)
+{
+    return NUMBER_VAL((double) clock() / CLOCKS_PER_SEC);
+}
+
 
 // Remember the StackTop always points past the top element 
 // (So empty stack is it pointing at index 0)
@@ -52,6 +60,18 @@ static void runTimeError(const char *format,...)
     }
 
     resetStack();
+}
+
+static void defineNative(const char *name,NativeFn function)
+{
+    // Name and function put on the stack to avoid GC collection
+    pushValue(ONHEAP_VAL(copyString(name,(int)strlen(name))));
+    pushValue(ONHEAP_VAL(newNative(function)));
+    // Set as global
+    tableSet(&vm.globals,AS_STRING(vm.stack[0]),vm.stack[1]);
+    // popped off since we aint need them
+    popValue();
+    popValue();
 }
 
 void pushValue(Value value)
@@ -103,7 +123,14 @@ static bool callValue(Value callee,int argcount)
         {
         case ONHEAP_FUNCTION:
             return call(AS_FUNCTION(callee),argcount);
-        
+        case ONHEAP_NATIVE:
+        {
+            NativeFn native = AS_NATIVE(callee);
+            Value result = native(argcount,vm.stackTop-argcount);
+            vm.stackTop -= argcount + 1;
+            pushValue(result);
+            return true;
+        }
         default:
             break;
         }
@@ -142,6 +169,8 @@ void initVM()
     vm.onheaps = NULL;
     initTable(&vm.strings);
     initTable(&vm.globals);
+
+    defineNative("clock",clockNative);
 }
 
 void freeVM()

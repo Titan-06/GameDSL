@@ -8,8 +8,10 @@
 #define ONHEAP_TYPE(value) (AS_ONHEAP(value)->type)
 #define IS_STRING(value) isOnHeapType(value,ONHEAP_STRING)
 #define IS_FUNCTION(value) isOnHeapType(value,ONHEAP_FUNCTION)
+#define IS_NATIVE(value) isOnHeapType(value,ONHEAP_NATIVE)
 
 #define AS_FUNCTION(value) ((OnHeapFunction *)AS_ONHEAP(value))
+#define AS_NATIVE(value) (((OnHeapNative*)AS_ONHEAP(value))->function)
 #define AS_STRING(value) ((OnHeapString *)AS_ONHEAP(value))
 #define AS_CSTRING(value) (((OnHeapString *)AS_ONHEAP(value))->chars)
 
@@ -17,6 +19,7 @@
 typedef enum 
 {
     ONHEAP_STRING,
+    ONHEAP_NATIVE,
     ONHEAP_FUNCTION,
 }OnHeapType;
 
@@ -35,6 +38,13 @@ typedef struct
     OnHeapString * name;
 }OnHeapFunction;
 
+typedef Value (*NativeFn) (int argcount,Value *args);
+
+typedef struct{
+    OnHeap onheap;
+    NativeFn function;
+}OnHeapNative;
+
 
 // Having OnHeap first, you can safely type cast between OnHeap* and OnHeapString*
 // C mandates that , there is no padding at the begining
@@ -48,6 +58,7 @@ struct OnHeapString
 };
 
 OnHeapFunction * newFunction();
+OnHeapNative * newNative(NativeFn function);
 OnHeapString *takeString(char *chars, int length); // This make a OnHeapString from already allocated string
 OnHeapString *copyString(const char *chars, int length); // This allocates the string and then makes the OnHeapString
 

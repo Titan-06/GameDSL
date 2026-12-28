@@ -26,6 +26,11 @@ static void freeOnHeap(OnHeap * onheap)
             FREE(OnHeapString,onheap);
             break;
         }
+        case ONHEAP_NATIVE:
+        {
+            FREE(ONHEAP_NATIVE,onheap);
+            break;
+        }
         case ONHEAP_FUNCTION:
         {
             OnHeapFunction * function = (OnHeapFunction *)onheap;

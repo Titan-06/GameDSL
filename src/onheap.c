@@ -31,6 +31,13 @@ OnHeapFunction * newFunction()
     return function;
 }
 
+OnHeapNative * newNative(NativeFn function)
+{
+    OnHeapNative* native = ALLOCATE_ONHEAP(OnHeapNative,ONHEAP_NATIVE);
+    native->function = function;
+    return native;
+}
+
 static OnHeapString* allocateString(char *chars,int length,uint32_t hash)
 {
     OnHeapString *string = ALLOCATE_ONHEAP(OnHeapString,ONHEAP_STRING);
@@ -98,6 +105,9 @@ void printOnHeap(Value value)
             break;
         case ONHEAP_FUNCTION:
             printFunction(AS_FUNCTION(value));
+            break;
+        case ONHEAP_NATIVE:
+            printf("<native fn>");
             break;
     }
 }

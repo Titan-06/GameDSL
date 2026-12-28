@@ -1,5 +1,9 @@
-fn hello()
+fn fib(n)
 {
-    print "Sup!";
+    if(n<2) return n;
+    return fib(n-2) + fib(n-1);
 }
-hello();
+
+let start = clock();
+print fib(20);
+print clock() - start;
