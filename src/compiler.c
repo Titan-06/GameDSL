@@ -545,7 +545,6 @@ ParseRule rules[] = {
   [TOKEN_IF]            = {NULL,     NULL,   PREC_NONE},
   [TOKEN_NULL]           = {literal,     NULL,   PREC_NONE},
   [TOKEN_OR]            = {NULL,     or_,   PREC_OR},
-  [TOKEN_PRINT]         = {NULL,     NULL,   PREC_NONE},
   [TOKEN_RETURN]        = {NULL,     NULL,   PREC_NONE},
   [TOKEN_TRUE]          = {literal,     NULL,   PREC_NONE},
   [TOKEN_LET]           = {NULL,     NULL,   PREC_NONE},
@@ -738,13 +737,6 @@ static void forStatement()
     endScope();
 }
 
-static void printStatement()
-{
-    expression();
-    consume(TOKEN_SEMICOLON,"Expect semicolon ';' after value.");
-    emitByte(OP_PRINT);
-}
-
 static void returnStatement()
 {
     if(current->type == TYPE_SCRIPT)
@@ -796,7 +788,6 @@ static void synchronize()
             case TOKEN_FOR:
             case TOKEN_IF:
             case TOKEN_WHILE:
-            case TOKEN_PRINT:
             case TOKEN_RETURN:
                 return;
             
@@ -826,10 +817,7 @@ static void declaration()
 
 static void statement()
 {
-    if(match(TOKEN_PRINT))
-    {
-        printStatement();
-    }else if(match(TOKEN_IF))
+    if(match(TOKEN_IF))
     {
         ifStatement();
     } 

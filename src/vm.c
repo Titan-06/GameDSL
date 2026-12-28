@@ -67,6 +67,21 @@ static bool randomNative(int argcount, Value *args,Value *result)
     return true;
 }
 
+static bool printNative(int argcount, Value *args,Value *result)
+{
+    if(argcount < 1)
+    {
+        runTimeError("print() expects atleast 1 argunment.");
+        return false;
+    }
+    for(int i = 0; i < argcount; i++)
+    {
+        printvalue(args[i]);
+    }
+    printf("\n");
+    *result = NULL_VAL;
+    return true;
+}
 // Remember the StackTop always points past the top element 
 // (So empty stack is it pointing at index 0)
 static void resetStack()
@@ -227,6 +242,7 @@ void initVM()
     defineNative("sin",sinNative);
     defineNative("cos",cosNative);
     defineNative("random",randomNative);
+    defineNative("print",printNative);
 }
 
 void freeVM()
@@ -367,10 +383,6 @@ InterpretResult run()
         }
         case OP_GREATER: BINARY_OP(BOOL_VAL,>); break;
         case OP_LESS: BINARY_OP(BOOL_VAL,<); break;
-        case OP_PRINT:
-            printvalue(popValue());
-            printf("\n");
-            break;
         case OP_JUMP:
         {
             uint16_t offset = READ_SHORT();

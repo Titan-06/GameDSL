@@ -136,7 +136,6 @@ static TokenType identifierType()
         case 'l': return checkWord(1,2,"et",TOKEN_LET);
         case 'n': return checkWord(1,3,"ull",TOKEN_NULL);
         case 'o': return checkWord(1,1,"r",TOKEN_OR);
-        case 'p': return checkWord(1,4,"rint",TOKEN_PRINT);
         case 'r': return checkWord(1,5,"eturn",TOKEN_RETURN);
         case 't': return checkWord(1,3,"rue",TOKEN_TRUE);
         case 'w': return checkWord(1,4,"hile",TOKEN_WHILE);

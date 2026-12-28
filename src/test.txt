@@ -1,1 +1,1 @@
-print random();
+print("Alkama",3+2);
