@@ -1,1 +1,1 @@
-print("Alkama",3+2);
+print(fmt("Titab 0{} {}",3+3,true));

@@ -1,9 +1,6 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
-#include <stdlib.h>
-#include <time.h>
-#include <math.h>
 
 #include "common.h"
 #include "debug.h"
@@ -11,77 +8,10 @@
 #include "vm.h"
 #include "onheap.h"
 #include "memory.h"
+#include "native.h"
 
 VM vm;
 
-static void runTimeError(const char *format,...);
-// Native functions YAYY
-static bool clockNative(int argcount, Value *args,Value *result)
-{
-    // Checking the argunments
-    if(argcount != 0){
-        runTimeError("clock() expects no argunments.");
-        return false;
-    }
-    *result = NUMBER_VAL((double) clock() / CLOCKS_PER_SEC);
-    return true;
-}
-
-static bool sqrtNative(int argcount, Value *args,Value *result)
-{
-    if(argcount != 1 || !IS_NUMBER(args[0])){
-        runTimeError("sqrt() expects only one number argunment.");
-        return false;
-    }
-    *result = NUMBER_VAL(sqrt(AS_NUMBER(args[0])));
-    return true;
-}
-
-static bool sinNative(int argcount, Value *args,Value *result)
-{
-    if(argcount != 1 || !IS_NUMBER(args[0])){
-        runTimeError("sin() expects only one number argunment.");
-        return false;
-    }
-    *result = NUMBER_VAL(sin(AS_NUMBER(args[0])));
-    return true;
-}
-
-static bool cosNative(int argcount, Value *args,Value *result)
-{
-    if(argcount != 1 || !IS_NUMBER(args[0])){
-        runTimeError("cos() expects only one number argunment.");
-        return false;
-    }
-    *result = NUMBER_VAL(cos(AS_NUMBER(args[0])));
-    return true;
-}
-
-static bool randomNative(int argcount, Value *args,Value *result)
-{
-    if(argcount != 0){
-        runTimeError("random() expects no argunments.");
-        return false;
-    }
-    *result = NUMBER_VAL(rand());
-    return true;
-}
-
-static bool printNative(int argcount, Value *args,Value *result)
-{
-    if(argcount < 1)
-    {
-        runTimeError("print() expects atleast 1 argunment.");
-        return false;
-    }
-    for(int i = 0; i < argcount; i++)
-    {
-        printvalue(args[i]);
-    }
-    printf("\n");
-    *result = NULL_VAL;
-    return true;
-}
 // Remember the StackTop always points past the top element 
 // (So empty stack is it pointing at index 0)
 static void resetStack()
@@ -90,7 +20,7 @@ static void resetStack()
     vm.framecount = 0;
 }
 
-static void runTimeError(const char *format,...)
+void runTimeError(const char *format,...)
 {
     va_list args;
     va_start(args,format);
@@ -243,6 +173,7 @@ void initVM()
     defineNative("cos",cosNative);
     defineNative("random",randomNative);
     defineNative("print",printNative);
+    defineNative("fmt",fmtNative);
 }
 
 void freeVM()

@@ -45,6 +45,8 @@ void initVM();
 void freeVM();
 InterpretResult interpret(const char *source);
 
+void runTimeError(const char *format,...); // To be used in native.h
+
 void pushValue(Value value);
 Value popValue();
 
