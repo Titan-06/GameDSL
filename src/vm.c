@@ -36,6 +36,26 @@ static bool sqrtNative(int argcount, Value *args,Value *result)
     return true;
 }
 
+static bool sinNative(int argcount, Value *args,Value *result)
+{
+    if(argcount != 1 || !IS_NUMBER(args[0])){
+        runTimeError("sin() expects only one number argunment.");
+        return false;
+    }
+    *result = NUMBER_VAL(sin(AS_NUMBER(args[0])));
+    return true;
+}
+
+static bool cosNative(int argcount, Value *args,Value *result)
+{
+    if(argcount != 1 || !IS_NUMBER(args[0])){
+        runTimeError("cos() expects only one number argunment.");
+        return false;
+    }
+    *result = NUMBER_VAL(cos(AS_NUMBER(args[0])));
+    return true;
+}
+
 // Remember the StackTop always points past the top element 
 // (So empty stack is it pointing at index 0)
 static void resetStack()
@@ -192,6 +212,8 @@ void initVM()
 
     defineNative("clock",clockNative);
     defineNative("sqrt",sqrtNative);
+    defineNative("sin",sinNative);
+    defineNative("cos",cosNative);
 }
 
 void freeVM()
