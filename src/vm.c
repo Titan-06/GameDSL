@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
+#include <stdlib.h>
 #include <time.h>
 #include <math.h>
 
@@ -15,10 +16,10 @@ VM vm;
 
 static void runTimeError(const char *format,...);
 // Native functions YAYY
-static bool clockNative(int argCount, Value *args,Value *result)
+static bool clockNative(int argcount, Value *args,Value *result)
 {
     // Checking the argunments
-    if(argCount != 0){
+    if(argcount != 0){
         runTimeError("clock() expects no argunments.");
         return false;
     }
@@ -53,6 +54,16 @@ static bool cosNative(int argcount, Value *args,Value *result)
         return false;
     }
     *result = NUMBER_VAL(cos(AS_NUMBER(args[0])));
+    return true;
+}
+
+static bool randomNative(int argcount, Value *args,Value *result)
+{
+    if(argcount != 0){
+        runTimeError("random() expects no argunments.");
+        return false;
+    }
+    *result = NUMBER_VAL(rand());
     return true;
 }
 
@@ -210,10 +221,12 @@ void initVM()
     initTable(&vm.strings);
     initTable(&vm.globals);
 
+    // All the Native functions
     defineNative("clock",clockNative);
     defineNative("sqrt",sqrtNative);
     defineNative("sin",sinNative);
     defineNative("cos",cosNative);
+    defineNative("random",randomNative);
 }
 
 void freeVM()

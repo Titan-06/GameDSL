@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "common.h"
 #include "chunk.h"
@@ -62,6 +63,8 @@ static void runFile(char *path)
 
 int main(int argc, char *argv[])
 {
+    srand(time(NULL)); // Set the seed for the random() function
+
     initVM();
 
     if(argc == 1){
