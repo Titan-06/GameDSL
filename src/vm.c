@@ -231,6 +231,56 @@ InterpretResult run()
             pushValue(constant);
             printf("\n");
             break;
+        case OP_ARR_FILL:
+        {
+            uint8_t size = READ_BYTE();
+            OnHeapArray* arr;
+            if(size <= 0)
+            {
+                arr = makeArray(0,NULL);
+            }else{
+                arr = makeArray(size,vm.stackTop - size);
+                for(int i = 0; i < size;i++) popValue();
+            }
+            pushValue(ONHEAP_VAL(arr));
+            break;
+        }
+        case OP_GET_INDEX:
+        {
+            Value arg = popValue();
+            Value arr = popValue();
+            if(!IS_NUMBER(arg) || AS_NUMBER(arg) < 0 || AS_NUMBER(arg) != (int)AS_NUMBER(arg))
+            {
+                runTimeError("Index has to be positive integer.");
+                return INTERPRET_RUNTIME_ERROR;
+            }
+            double index = AS_NUMBER(arg);
+            if(index > AS_ARRAY(arr)->length - 1){
+                runTimeError("Indexing out of bounds.");
+                return INTERPRET_RUNTIME_ERROR;
+            }
+            pushValue(AS_ARRAY(arr)->arr[(int)index]);
+            break;
+        }
+        case OP_SET_INDEX:
+        {
+            Value newvalue = popValue();
+            Value arg = popValue();
+            Value arr = popValue();
+            if(!IS_NUMBER(arg) || (AS_NUMBER(arg) < 0) || AS_NUMBER(arg) != (int)AS_NUMBER(arg))
+            {
+                runTimeError("Index has to be positive integer.");
+                return INTERPRET_RUNTIME_ERROR;
+            }
+            double index = AS_NUMBER(arg);
+            if(index > AS_ARRAY(arr)->length - 1){
+                runTimeError("Indexing out of bounds.");
+                return INTERPRET_RUNTIME_ERROR;
+            }
+            AS_ARRAY(arr)->arr[(int)index] = newvalue;
+            pushValue(newvalue);
+            break;
+        }
         case OP_NULL: pushValue(NULL_VAL); break;
         case OP_TRUE: pushValue(BOOL_VAL(true)); break;
         case OP_FALSE: pushValue(BOOL_VAL(false)); break;

@@ -6,6 +6,9 @@
 
 typedef enum{
     OP_CONSTANT,
+    OP_ARR_FILL,
+    OP_GET_INDEX,
+    OP_SET_INDEX,
     OP_NULL,
     OP_TRUE,
     OP_FALSE,

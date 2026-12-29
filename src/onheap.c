@@ -96,6 +96,21 @@ OnHeapString *takeString(char *chars, int length)
     return allocateString(chars,length,hash);
 }
 
+OnHeapArray * makeArray(int length,Value *arr)
+{
+    OnHeapArray *newarr = ALLOCATE_ONHEAP(OnHeapArray,ONHEAP_ARRAY);
+    newarr->length = length;
+    newarr->capacity = 0;
+    newarr->arr = NULL;
+    while(length > newarr->capacity){
+        int oldcap = newarr->capacity;
+        newarr->capacity = GROW_CAPACITY(oldcap);
+        newarr->arr = GROW_ARRAY(Value,newarr->arr,oldcap,newarr->capacity);
+    }
+    memcpy(newarr->arr,arr,newarr->length * sizeof(Value));
+    return newarr;
+}
+
 void printOnHeap(Value value)
 {
     switch(ONHEAP_TYPE(value))
@@ -108,6 +123,9 @@ void printOnHeap(Value value)
             break;
         case ONHEAP_NATIVE:
             printf("<native fn>");
+            break;
+        case ONHEAP_ARRAY:
+            printf("Array-%d",AS_ARRAY(value)->length);
             break;
     }
 }

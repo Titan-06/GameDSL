@@ -30,7 +30,7 @@ typedef enum
     PREC_TERM, // + -
     PREC_FACTOR, // * /
     PREC_UNARY, // ! -
-    PREC_CALL, // . ()
+    PREC_CALL, // . () []
     PREC_PRIMARY, 
 }Precedence;
 
@@ -426,6 +426,25 @@ static void call(bool canAssign)
     emitByteS(OP_CALL,argcount);
 }
 
+static void indexing(bool canAssign)
+{
+    if(!match(TOKEN_RIGHT_SQUARE))
+    {
+        expression();
+        consume(TOKEN_RIGHT_SQUARE,"Expect ']' after indexing.");
+    }else{
+        error("Expect '[' for indexing in a array.");
+        return;
+    }
+    if(canAssign && match(TOKEN_EQUAL))
+    {
+        expression();
+        emitByte(OP_SET_INDEX);
+    }else{
+        emitByte(OP_GET_INDEX);
+    }
+}
+
 static void literal(bool canAssign)
 {
     TokenType type = parser.previous.type;
@@ -469,6 +488,25 @@ static void string(bool canAssign)
 {
     // The +1 and -2 trim the quotation marks
     emitConstant(ONHEAP_VAL(copyString(parser.previous.start + 1,parser.previous.length-2)));
+}
+
+static void array(bool canAssign)
+{
+    uint8_t length = 0;    
+    if(!check(TOKEN_RIGHT_SQUARE))
+    {
+        do{
+            expression();
+            length++;
+            if(length > UINT8_MAX)
+            {
+                errorAtCurrent("Too many elements in the array. Max is 255.");
+                return;
+            }
+        }while(match(TOKEN_COMMA));
+    }
+    consume(TOKEN_RIGHT_SQUARE,"Expect ']' at the end of a array");
+    emitByteS(OP_ARR_FILL,length);
 }
 
 static void namedVariable(Token name, bool canAssign)
@@ -519,6 +557,8 @@ ParseRule rules[] = {
   [TOKEN_RIGHT_PAREN]   = {NULL,     NULL,   PREC_NONE},
   [TOKEN_LEFT_BRACE]    = {NULL,     NULL,   PREC_NONE}, 
   [TOKEN_RIGHT_BRACE]   = {NULL,     NULL,   PREC_NONE},
+  [TOKEN_LEFT_SQUARE]    = {array,   indexing,   PREC_CALL}, 
+  [TOKEN_RIGHT_SQUARE]   = {NULL,     NULL,   PREC_NONE},
   [TOKEN_COMMA]         = {NULL,     NULL,   PREC_NONE},
   [TOKEN_DOT]           = {NULL,     NULL,   PREC_NONE},
   [TOKEN_MINUS]         = {unary,    binary, PREC_TERM},
