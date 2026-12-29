@@ -63,6 +63,8 @@ int disassembleInstruction(Chunk *chunk, int offset)
         return simpleInstruction("OP_GET_INDEX",offset);
     case OP_SET_INDEX:
         return simpleInstruction("OP_SET_INDEX",offset);
+    case OP_REMAINDER:
+        return simpleInstruction("OP_REMAINDER",offset);
     case OP_NULL:
         return simpleInstruction("OP_NULL",offset);
     case OP_TRUE:

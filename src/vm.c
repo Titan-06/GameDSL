@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
+#include <math.h>
 
 #include "common.h"
 #include "debug.h"
@@ -236,7 +237,7 @@ InterpretResult run()
         case OP_ARR_FILL:
         {
             uint8_t size = READ_BYTE();
-            OnHeapArray* arr;
+            OnHeapArray* arr = NULL;
             if(size <= 0)
             {
                 arr = makeArray(0,NULL);
@@ -357,6 +358,18 @@ InterpretResult run()
         case OP_SUBTRACT: BINARY_OP(NUMBER_VAL,-); break;
         case OP_MULTIPLY: BINARY_OP(NUMBER_VAL,*); break;
         case OP_DIVIDE: BINARY_OP(NUMBER_VAL,/); break;
+        case OP_REMAINDER:
+        {
+            if(!IS_NUMBER(peek(0)) || !IS_NUMBER(peek(1))) 
+            { 
+                runTimeError("Operands must be number."); 
+                return INTERPRET_RUNTIME_ERROR; 
+            } 
+            double b = AS_NUMBER(popValue()); 
+            double a = AS_NUMBER(popValue()); 
+            pushValue(NUMBER_VAL(fmod(a,b)));
+            break;
+        }
         case OP_NOT: pushValue(BOOL_VAL(isFalsey(popValue()))); break;
         case OP_EQUAL:{
             Value b = popValue();

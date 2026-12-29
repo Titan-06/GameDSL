@@ -38,6 +38,13 @@ static void freeOnHeap(OnHeap * onheap)
             FREE(OnHeapFunction,onheap);
             break;
         }
+        case ONHEAP_ARRAY:
+        {
+            OnHeapArray * arr = (OnHeapArray *)onheap;
+            FREE_ARRAY(Value,arr->arr,arr->capacity);
+            FREE(OnHeapArray,arr);
+            break;
+        }
     }
 }
 

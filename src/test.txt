@@ -1,5 +1,4 @@
-let a = [1,2,"ab"];
-push(a,4);
-print(pop(a,2));
-push(a,7,2);
-print(pop(a,3));
+let user = [1,"Titan","Chud"];
+push(user,"Goat"); 
+pop(user,0);
+print(fmt("{} is {}",user[0],user[random() % 2 + 1]));
