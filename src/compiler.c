@@ -510,6 +510,15 @@ static void array(bool canAssign)
     emitByteS(OP_ARR_FILL,length);
 }
 
+static void dot(bool canAssign)
+{
+    consume(TOKEN_IDENTIFIER,"Expect a identifer after a dot.");
+    uint8_t arg = identifierConstant(&parser.previous);
+    // Send the name as a constant to be serached ig
+    emitByteS(OP_CONSTANT,arg); 
+    emitByte(OP_GET_PROP);
+}
+
 static void namedVariable(Token name, bool canAssign)
 {
     uint8_t getOp,setOp;
@@ -561,7 +570,7 @@ ParseRule rules[] = {
   [TOKEN_LEFT_SQUARE]    = {array,   indexing,   PREC_CALL}, 
   [TOKEN_RIGHT_SQUARE]   = {NULL,     NULL,   PREC_NONE},
   [TOKEN_COMMA]         = {NULL,     NULL,   PREC_NONE},
-  [TOKEN_DOT]           = {NULL,     NULL,   PREC_NONE},
+  [TOKEN_DOT]           = {NULL,     dot,   PREC_CALL},
   [TOKEN_MINUS]         = {unary,    binary, PREC_TERM},
   [TOKEN_PLUS]          = {NULL,     binary, PREC_TERM},
   [TOKEN_SEMICOLON]     = {NULL,     NULL,   PREC_NONE},

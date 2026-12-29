@@ -177,6 +177,7 @@ void initVM()
     defineNative("fmt",fmtNative);
     defineNative("push",pushNative);
     defineNative("pop",popNative);
+    defineNative("vec2",vec2Native);
 }
 
 void freeVM()
@@ -201,17 +202,25 @@ InterpretResult run()
     #define READ_STRING() AS_STRING(READ_CONSTANT()) 
     
     //Do while is done to ensure they are in the same scope
-    #define BINARY_OP(valueType,op) \  
+    #define BINARY_OP(op) \  
         do{ \
-            if(!IS_NUMBER(peek(0)) || !IS_NUMBER(peek(1))) \
+            if(IS_NUMBER(peek(0)) && IS_NUMBER(peek(1))) \
             { \
-                runTimeError("Operands must be number."); \
+                double b = AS_NUMBER(popValue()); \
+                double a = AS_NUMBER(popValue()); \
+                pushValue(NUMBER_VAL(a op b)); \
+            }else if(IS_VEC2(peek(0)) && IS_VEC2(peek(1))) \
+            { \
+                Vec2 b = AS_VEC2(popValue()); \
+                Vec2 a = AS_VEC2(popValue()); \
+                Value result = VEC2_VAL(a.x op b.x, a.y op b.y); \
+                pushValue(result); \
+            }else \
+            { \
+                runTimeError("Operands must be Vec2 or Number."); \
                 return INTERPRET_RUNTIME_ERROR; \
             } \
-            double b = AS_NUMBER(popValue()); \
-            double a = AS_NUMBER(popValue()); \
-            pushValue(valueType(a op b)); \
-        }while(false);
+        }while(false)
 
     while(1)
     {
@@ -332,6 +341,28 @@ InterpretResult run()
             }
             break;
         }
+        case OP_GET_PROP:
+        {
+            Value prop = popValue();
+            Value val = popValue();
+            if(IS_VEC2(val) && IS_STRING(prop))
+            {
+                if(strcmp("x",AS_CSTRING(prop))== 0)
+                {
+                    pushValue(NUMBER_VAL(AS_VEC2(val).x));
+                }else if(strcmp("y",AS_CSTRING(prop))== 0)
+                {
+                    pushValue(NUMBER_VAL(AS_VEC2(val).y));
+                }else{
+                    runTimeError("Vec2 only has properties x and y.");
+                    return INTERPRET_RUNTIME_ERROR;
+                }
+            }else{
+                runTimeError("Properties only supported for Vec2 right now.");
+                return INTERPRET_RUNTIME_ERROR;
+            }
+            break;
+        }
         case OP_NEGATE:
             if(!IS_NUMBER(peek(0)))
             {
@@ -349,15 +380,22 @@ InterpretResult run()
                 double b = AS_NUMBER(popValue());
                 double a = AS_NUMBER(popValue());
                 pushValue(NUMBER_VAL(a + b));
-            }else{
+            }else if(IS_VEC2(peek(0)) && IS_VEC2(peek(1)))
+            {
+                Vec2 b = AS_VEC2(popValue());
+                Vec2 a = AS_VEC2(popValue());
+                Value result = VEC2_VAL(a.x + b.x, a.y + b.y);
+                pushValue(result);
+            }
+            else{
                 runTimeError("Both operands must be of either string or number type.");
                 return INTERPRET_RUNTIME_ERROR;
             }
             break;
         }
-        case OP_SUBTRACT: BINARY_OP(NUMBER_VAL,-); break;
-        case OP_MULTIPLY: BINARY_OP(NUMBER_VAL,*); break;
-        case OP_DIVIDE: BINARY_OP(NUMBER_VAL,/); break;
+        case OP_SUBTRACT: BINARY_OP(-); break;
+        case OP_MULTIPLY: BINARY_OP(*); break;
+        case OP_DIVIDE: BINARY_OP(/); break;
         case OP_REMAINDER:
         {
             if(!IS_NUMBER(peek(0)) || !IS_NUMBER(peek(1))) 
@@ -377,8 +415,19 @@ InterpretResult run()
             pushValue(BOOL_VAL(valuesEqual(a,b)));
             break;
         }
-        case OP_GREATER: BINARY_OP(BOOL_VAL,>); break;
-        case OP_LESS: BINARY_OP(BOOL_VAL,<); break;
+        case OP_GREATER:
+        case OP_LESS:
+        {
+            if(!IS_NUMBER(peek(0)) || !IS_NUMBER(peek(1)))
+            {
+                runTimeError("Operands must be numbers.");
+                return INTERPRET_RUNTIME_ERROR;
+            }
+            double b = AS_NUMBER(popValue());
+            double a = AS_NUMBER(popValue());
+            pushValue(BOOL_VAL(instruction == OP_GREATER ? a > b : a < b));
+            break;
+        }   
         case OP_JUMP:
         {
             uint16_t offset = READ_SHORT();

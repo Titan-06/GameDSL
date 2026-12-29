@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <time.h>
 #include <math.h>
+#include <float.h>
 #include <string.h>
 
 #include "vm.h"
@@ -59,6 +60,18 @@ static void formatValues(Value value,buffer * buff)
         case VAL_NULL:
             break;
     }
+}
+
+static bool float_fit(double num)
+{
+    if(!isfinite(num)){
+        return false;
+    }
+    if(fabs(num) > (double)FLT_MAX)
+    {
+        return false;
+    }
+    return true;
 }
 
 bool clockNative(int argcount, Value *args,Value *result)
@@ -252,4 +265,22 @@ bool popNative(int argcount, Value *args,Value *result)
 
     runTimeError("Invalid argunments. Usage: pop(array) or pop(array, index).");
     return false;
+}
+
+bool vec2Native(int argcount, Value *args,Value *result)
+{
+    if(argcount != 2 || !IS_NUMBER(args[0]) || !IS_NUMBER(args[1]))
+    {
+        runTimeError("Invalid argunments. Usage: vec2(x,y) [x and y being float]");
+        return false;
+    }
+    if(!float_fit(AS_NUMBER(args[0])) || !float_fit(AS_NUMBER(args[1])))
+    {
+        runTimeError("Number is too large to be stored inside float values x and y.");
+        return false;
+    }
+    float x = AS_NUMBER(args[0]);
+    float y = AS_NUMBER(args[1]);
+    *result = VEC2_VAL(x,y);
+    return true;
 }

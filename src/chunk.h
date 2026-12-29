@@ -18,6 +18,7 @@ typedef enum{
     OP_DEFINE_GLOBAL,
     OP_GET_GLOBAL,
     OP_SET_GLOBAL,
+    OP_GET_PROP,
     OP_NEGATE,
     OP_PRINT,
     OP_JUMP,
