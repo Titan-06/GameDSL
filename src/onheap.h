@@ -9,7 +9,7 @@
 #define IS_STRING(value) isOnHeapType(value,ONHEAP_STRING)
 #define IS_FUNCTION(value) isOnHeapType(value,ONHEAP_FUNCTION)
 #define IS_NATIVE(value) isOnHeapType(value,ONHEAP_NATIVE)
-#define IS_ARRAY(value) isOnHeapType(value,ONHEAP_ARRAY);
+#define IS_ARRAY(value) isOnHeapType(value,ONHEAP_ARRAY)
 
 #define AS_FUNCTION(value) ((OnHeapFunction *)AS_ONHEAP(value))
 #define AS_NATIVE(value) (((OnHeapNative*)AS_ONHEAP(value))->function)
@@ -72,7 +72,8 @@ OnHeapNative * newNative(NativeFn function);
 OnHeapString *takeString(char *chars, int length); // This make a OnHeapString from already allocated string
 OnHeapString *copyString(const char *chars, int length); // This allocates the string and then makes the OnHeapString
 OnHeapArray * makeArray(int length,Value *arr);
-
+void pushArray(OnHeapArray *arr, Value value, int index);
+Value popArray(OnHeapArray *arr, int index);
 void printOnHeap(Value value);
 
 static inline bool isOnHeapType(Value value,OnHeapType type)

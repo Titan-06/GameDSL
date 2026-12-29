@@ -185,3 +185,71 @@ bool fmtNative(int argcount, Value *args,Value *result)
     return true;
     
 }
+
+
+bool pushNative(int argcount, Value *args,Value *result)
+{
+    *result = NULL_VAL;
+    if(argcount == 2)
+    {
+        if(!IS_ARRAY(args[0]))
+        {
+            // Goes to usage error.
+        }else{
+            pushArray(AS_ARRAY(args[0]),args[1],AS_ARRAY(args[0])->length);
+            return true;
+        }
+    }else if(argcount == 3)
+    {
+        
+        if(!IS_ARRAY(args[0]))
+        {
+            // Goes to usage error.
+
+        } // Alot of checking to get the correct index
+        else if(!IS_NUMBER(args[2]) || AS_NUMBER(args[2]) > AS_ARRAY(args[0])->length || AS_NUMBER(args[2]) < 0 || AS_NUMBER(args[2]) != (int)AS_NUMBER(args[2]))
+        {
+            runTimeError("Invalid index given. It can not be greater than array's length, negative or not a integer.");
+            return false;
+        }else{
+            pushArray(AS_ARRAY(args[0]),args[1],AS_NUMBER(args[2]));
+            return true;
+        }
+    }
+    runTimeError("Invalid argunments. Usage: push(array, value) or push(array, value, index).");
+    return false;
+
+
+}
+
+bool popNative(int argcount, Value *args,Value *result)
+{
+    if(argcount == 1)
+    {
+        if(!IS_ARRAY(args[0]))
+        {
+            // Goes to usage error.
+        }else{
+            *result = popArray(AS_ARRAY(args[0]),AS_ARRAY(args[0])->length - 1);
+            return true;
+        }
+    }else if(argcount == 2)
+    {
+        if(!IS_ARRAY(args[0]))
+        {
+            // Goes to usage error.
+
+        } // Alot of checking to get the correct index
+        else if(!IS_NUMBER(args[1]) || AS_NUMBER(args[1]) > (AS_ARRAY(args[0])->length - 1) || AS_NUMBER(args[1]) < 0 || AS_NUMBER(args[1]) != (int)AS_NUMBER(args[1]))
+        {
+            runTimeError("Invalid index given. It can not be greater than array's max index, negative or not a integer.");
+            return false;
+        }else{
+            *result = popArray(AS_ARRAY(args[0]),AS_NUMBER(args[1]));
+            return true;
+        }
+    }
+
+    runTimeError("Invalid argunments. Usage: pop(array) or pop(array, index).");
+    return false;
+}

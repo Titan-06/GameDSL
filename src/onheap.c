@@ -111,6 +111,38 @@ OnHeapArray * makeArray(int length,Value *arr)
     return newarr;
 }
 
+void pushArray(OnHeapArray *arr, Value value, int index)
+{
+    if(arr->capacity <= arr->length)
+    {
+        int oldcap = arr->capacity;
+        arr->capacity = GROW_CAPACITY(oldcap);
+        arr->arr = GROW_ARRAY(Value,arr->arr,oldcap,arr->capacity);
+    }
+
+    if(index == arr->length){
+        arr->arr[arr->length] = value;
+        arr->length++;
+        return;
+    }
+    // Shift everything from that index
+    memmove(&arr->arr[index+1],&arr->arr[index],(arr->length - index) * sizeof(Value));
+    arr->arr[index] = value;
+    arr->length++;
+}
+
+Value popArray(OnHeapArray *arr, int index)
+{
+    arr->length--;
+    if(index == arr->length){
+        return arr->arr[arr->length];
+    }
+    // Shift everything from that index
+    Value val = arr->arr[index];
+    memmove(&arr->arr[index],&arr->arr[index + 1],(arr->length - index) * sizeof(Value));
+    return val;
+}
+
 void printOnHeap(Value value)
 {
     switch(ONHEAP_TYPE(value))

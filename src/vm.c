@@ -174,6 +174,8 @@ void initVM()
     defineNative("random",randomNative);
     defineNative("print",printNative);
     defineNative("fmt",fmtNative);
+    defineNative("push",pushNative);
+    defineNative("pop",popNative);
 }
 
 void freeVM()
