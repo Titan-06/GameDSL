@@ -27,7 +27,7 @@ static void copy2buff(char * string,int length,buffer* buff)
         buff->chars = GROW_ARRAY(char,buff->chars,oldcap,buff->capacity);
     }
     memcpy(&buff->chars[buff->length],string,length);
-    buff->length += length;
+    if(buff->chars[buff->length] != '\0') buff->length += length;
 }
 
 static void formatValues(Value value,buffer * buff)
@@ -58,7 +58,15 @@ static void formatValues(Value value,buffer * buff)
             break;
         }
         case VAL_NULL:
+            copy2buff("null",4,buff);
             break;
+        case VAL_VEC2:
+        {
+            char temp[64];
+            int length = snprintf(temp,32,"(%g,%g)",AS_VEC2(value).x,AS_VEC2(value).y);
+            copy2buff(temp,length,buff);
+            break;
+        }
     }
 }
 
@@ -155,7 +163,6 @@ bool fmtNative(int argcount, Value *args,Value *result)
     }
     // String info
     char * string = AS_CSTRING(args[0]);
-    int length = AS_STRING(args[0])->length;
     int placeholder = 1;
 
     // Growable buffer and init
@@ -176,9 +183,9 @@ bool fmtNative(int argcount, Value *args,Value *result)
                 return false;
             }
             Value value = args[placeholder];
-            if(!IS_BOOL(value) && !IS_STRING(value) && !IS_NUMBER(value)){
+            if(IS_FUNCTION(value) || IS_NATIVE(value) || IS_ARRAY(value)){
                 FREE_ARRAY(char,buff.chars,0);
-                runTimeError("fmt() doesn't support any type of value other than number, string or bool.");
+                runTimeError("fmt() doesn't support functions or arrays.");
                 return false;
             }
             formatValues(value,&buff);
@@ -332,5 +339,33 @@ bool lenNative(int argcount, Value *args,Value *result)
     {
         *result = NUMBER_VAL(AS_ARRAY(args[0])->length);
     }
+    return true;
+}
+
+bool strNative(int argcount, Value *args,Value *result)
+{
+    if(argcount != 1)
+    {
+        runTimeError("Invalid argunments. Usage: str(a) [a can't be a function.]");
+        return false;
+    }
+    if(IS_FUNCTION(args[0]) || IS_NATIVE(args[0]) || IS_ARRAY(args[0]))
+    {
+        runTimeError("str() doesn't support functions or arrays.");
+        return false;
+    }
+    // Growable buffer and init
+    buffer buff;
+    buff.capacity = 0;
+    buff.length = 0;
+    buff.chars = NULL;
+
+    formatValues(args[0],&buff);
+    copy2buff("\0",1,&buff);
+    OnHeapString * rtrString = copyString(buff.chars,buff.length);
+
+    FREE_ARRAY(char,buff.chars,0);
+
+    *result = ONHEAP_VAL(rtrString);
     return true;
 }

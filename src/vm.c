@@ -181,6 +181,7 @@ void initVM()
     defineNative("floor",floorNative);
     defineNative("abs",absNative);
     defineNative("len",lenNative);
+    defineNative("str",strNative);
 }
 
 void freeVM()
