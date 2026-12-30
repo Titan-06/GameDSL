@@ -45,6 +45,20 @@ static void freeOnHeap(OnHeap * onheap)
             FREE(OnHeapArray,arr);
             break;
         }
+        case ONHEAP_OBJ:
+        {
+            OnHeapObj * obj = (OnHeapObj *)onheap;
+            FREE_ARRAY(OnHeapString*,obj->fields,obj->fieldcount);
+            FREE(OnHeapObj,onheap);
+            break;
+        }
+        case ONHEAP_INSTANCE:
+        {
+            OnHeapInstance* instance = (OnHeapInstance *)onheap;
+            FREE_ARRAY(Value,instance->values,instance->object->fieldcount);
+            FREE(OnHeapInstance,onheap);
+            break;
+        }
     }
 }
 

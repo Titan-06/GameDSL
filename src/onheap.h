@@ -10,11 +10,15 @@
 #define IS_FUNCTION(value) isOnHeapType(value,ONHEAP_FUNCTION)
 #define IS_NATIVE(value) isOnHeapType(value,ONHEAP_NATIVE)
 #define IS_ARRAY(value) isOnHeapType(value,ONHEAP_ARRAY)
+#define IS_OBJ(value) isOnHeapType(value,ONHEAP_OBJ)
+#define IS_INSTANCE(value) isOnHeapType(value,ONHEAP_INSTANCE)
 
 #define AS_FUNCTION(value) ((OnHeapFunction *)AS_ONHEAP(value))
 #define AS_NATIVE(value) (((OnHeapNative*)AS_ONHEAP(value))->function)
 #define AS_STRING(value) ((OnHeapString *)AS_ONHEAP(value))
 #define AS_ARRAY(value) ((OnHeapArray *)AS_ONHEAP(value))
+#define AS_OBJ(value) ((OnHeapObj *) AS_ONHEAP(value))
+#define AS_INSTANCE(value) ((OnHeapInstance *) AS_ONHEAP(value))
 #define AS_CSTRING(value) (((OnHeapString *)AS_ONHEAP(value))->chars)
 
 
@@ -24,6 +28,8 @@ typedef enum
     ONHEAP_NATIVE,
     ONHEAP_FUNCTION,
     ONHEAP_ARRAY,
+    ONHEAP_OBJ,
+    ONHEAP_INSTANCE,
 }OnHeapType;
 
 
@@ -56,6 +62,22 @@ typedef struct
     Value* arr;
 }OnHeapArray;
 
+typedef struct
+{
+    OnHeap onheap;
+    OnHeapString* name;
+    OnHeapString** fields; // An Array of fields
+    int fieldcount;
+}OnHeapObj;
+
+typedef struct 
+{
+    OnHeap onheap;
+    OnHeapObj* object;
+    Value* values;
+}OnHeapInstance;
+
+
 // Having OnHeap first, you can safely type cast between OnHeap* and OnHeapString*
 // C mandates that , there is no padding at the begining
 // We will be passing the OnHeap* around in a general sense and will typecast to whatever we need.
@@ -74,6 +96,9 @@ OnHeapString *copyString(const char *chars, int length); // This allocates the s
 OnHeapArray * makeArray(int length,Value *arr);
 void pushArray(OnHeapArray *arr, Value value, int index);
 Value popArray(OnHeapArray *arr, int index);
+OnHeapObj* newObj(OnHeapString* name,OnHeapString ** fields, uint8_t fieldcount);
+OnHeapInstance * newInstance(OnHeapObj* object,Value* values);
+int propInObject(OnHeapObj * obj,OnHeapString * name);
 void printOnHeap(Value value);
 
 static inline bool isOnHeapType(Value value,OnHeapType type)

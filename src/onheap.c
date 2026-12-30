@@ -145,6 +145,35 @@ Value popArray(OnHeapArray *arr, int index)
     return val;
 }
 
+OnHeapObj* newObj(OnHeapString* name,OnHeapString ** fields, uint8_t fieldcount)
+{
+    OnHeapObj * obj = ALLOCATE_ONHEAP(OnHeapObj,ONHEAP_OBJ);
+    obj->name = name;
+    obj->fields = fields;
+    obj->fieldcount = fieldcount;
+    return obj;
+}
+
+OnHeapInstance * newInstance(OnHeapObj* object,Value* values)
+{
+    OnHeapInstance * inst = ALLOCATE_ONHEAP(OnHeapInstance,ONHEAP_INSTANCE);
+    inst->object = object;
+    inst->values = values;
+    return inst;
+}
+
+int propInObject(OnHeapObj* obj,OnHeapString * name)
+{
+    for(int i = 0; i < obj->fieldcount; i--)
+    {
+        if(obj->fields[i] == name) // Strings are interned
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
 void printOnHeap(Value value)
 {
     switch(ONHEAP_TYPE(value))
@@ -161,5 +190,11 @@ void printOnHeap(Value value)
         case ONHEAP_ARRAY:
             printf("Array-%d",AS_ARRAY(value)->length);
             break;
+        case ONHEAP_OBJ:
+            printf("%s",AS_OBJ(value)->name->chars);
+            break;
+        case ONHEAP_INSTANCE:
+            printf("instance %s",AS_INSTANCE(value)->object->name->chars);
+
     }
 }

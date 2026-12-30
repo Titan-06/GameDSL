@@ -109,7 +109,7 @@ static bool call(OnHeapFunction* function,int argcount)
 
 static bool callValue(Value callee,int argcount)
 {
-    // The value needs to be a function 
+    // The value needs to be a function or a object
     if(IS_ONHEAP(callee))
     {
         switch (ONHEAP_TYPE(callee))
@@ -126,6 +126,23 @@ static bool callValue(Value callee,int argcount)
             }
             vm.stackTop -= argcount + 1;
             pushValue(result);
+            return true;
+        }
+        case ONHEAP_OBJ:
+        {
+            OnHeapObj* object = AS_OBJ(callee);
+            if(argcount != object->fieldcount)
+            {
+                runTimeError("Objects need all fields to be initialized.");
+                return false;
+            }
+            Value * values = ALLOCATE(Value,argcount);
+            for(int arg = argcount - 1; arg >= 0; arg--)
+            {
+                values[arg] = popValue();
+            }
+            popValue();
+            pushValue(ONHEAP_VAL(newInstance(object,values)));
             return true;
         }
         default:
@@ -347,22 +364,56 @@ InterpretResult run()
         }
         case OP_GET_PROP:
         {
-            Value prop = popValue();
-            Value val = popValue();
-            if(IS_VEC2(val) && IS_STRING(prop))
+            if(IS_VEC2(peek(0)))
             {
-                if(strcmp("x",AS_CSTRING(prop))== 0)
+                OnHeapString * name = READ_STRING();
+                Value val = popValue();
+                if(strcmp("x",name->chars)== 0)
                 {
                     pushValue(NUMBER_VAL(AS_VEC2(val).x));
-                }else if(strcmp("y",AS_CSTRING(prop))== 0)
+                }else if(strcmp("y",name->chars)== 0)
                 {
                     pushValue(NUMBER_VAL(AS_VEC2(val).y));
                 }else{
                     runTimeError("Vec2 only has properties x and y.");
                     return INTERPRET_RUNTIME_ERROR;
                 }
+            }else if(IS_INSTANCE(peek(0)))
+            {
+                OnHeapInstance * inst = AS_INSTANCE(peek(0));
+                OnHeapString * name = READ_STRING();
+                int field = propInObject(inst->object,name);
+                if(field == -1)
+                {
+                    runTimeError("Property doesn't exist in the object.");
+                    return INTERPRET_RUNTIME_ERROR;
+                }
+                popValue();
+                pushValue(inst->values[field]);
             }else{
-                runTimeError("Properties only supported for Vec2 right now.");
+                runTimeError("Getting properties is only supported for vec2 and objects.");
+                return INTERPRET_RUNTIME_ERROR;
+            }
+            break;
+        }
+        case OP_SET_PROP:
+        {
+            if(IS_INSTANCE(peek(1)))
+            {
+                OnHeapInstance * inst = AS_INSTANCE(peek(1));
+                OnHeapString * name = READ_STRING();
+                int field = propInObject(inst->object,name);
+                if(field == -1)
+                {
+                    runTimeError("Property doesn't exist in the object.");
+                    return INTERPRET_RUNTIME_ERROR;
+                }
+                Value toset = popValue();
+                inst->values[field] = toset;
+                popValue();
+                pushValue(toset);
+            }else{
+                runTimeError("Setting properties is only supported for objects.");
                 return INTERPRET_RUNTIME_ERROR;
             }
             break;
@@ -475,6 +526,19 @@ InterpretResult run()
             pushValue(result);
 
             frame = &vm.frames[vm.framecount - 1];
+            break;
+        }
+        case OP_OBJ:
+        {
+            int fieldCount = AS_NUMBER(popValue());
+
+            OnHeapString * name = READ_STRING();
+            OnHeapString ** fields = ALLOCATE(OnHeapString *,fieldCount);
+            for(int i = fieldCount - 1; i >= 0; i--)
+            {
+                fields[i] = AS_STRING(popValue());
+            } 
+            pushValue(ONHEAP_VAL(newObj(name,fields,fieldCount)));
             break;
         }
         

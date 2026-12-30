@@ -135,7 +135,16 @@ static TokenType identifierType()
         case 'i': return checkWord(1,1,"f",TOKEN_IF);
         case 'l': return checkWord(1,2,"et",TOKEN_LET);
         case 'n': return checkWord(1,3,"ull",TOKEN_NULL);
-        case 'o': return checkWord(1,1,"r",TOKEN_OR);
+        case 'o':
+            if(scanner.current - scanner.start > 1)
+            {
+                switch(scanner.start[1])
+                {
+                    case 'r': return checkWord(2,0,"",TOKEN_OR);
+                    case 'b': return checkWord(2,4,"ject",TOKEN_OBJECT);
+                }
+            }
+            break;
         case 'r': return checkWord(1,5,"eturn",TOKEN_RETURN);
         case 't': return checkWord(1,3,"rue",TOKEN_TRUE);
         case 'w': return checkWord(1,4,"hile",TOKEN_WHILE);

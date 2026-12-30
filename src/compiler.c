@@ -493,13 +493,13 @@ static void string(bool canAssign)
 
 static void array(bool canAssign)
 {
-    uint8_t length = 0;    
+    int length = 0;    
     if(!check(TOKEN_RIGHT_SQUARE))
     {
         do{
             expression();
             length++;
-            if(length > UINT8_MAX)
+            if(length > 255)
             {
                 errorAtCurrent("Too many elements in the array. Max is 255.");
                 return;
@@ -513,10 +513,17 @@ static void array(bool canAssign)
 static void dot(bool canAssign)
 {
     consume(TOKEN_IDENTIFIER,"Expect a identifer after a dot.");
-    uint8_t arg = identifierConstant(&parser.previous);
-    // Send the name as a constant to be serached ig
-    emitByteS(OP_CONSTANT,arg); 
-    emitByte(OP_GET_PROP);
+    uint8_t name = identifierConstant(&parser.previous);
+
+    if(canAssign && match(TOKEN_EQUAL))
+    {
+        expression();
+        emitByteS(OP_SET_PROP,name);
+
+    }else{
+        emitByteS(OP_GET_PROP,name);
+    }
+    
 }
 
 static void namedVariable(Token name, bool canAssign)
@@ -705,6 +712,34 @@ static void varDeclaration()
     defineVariable(global);
 }
 
+static void objectDeclaration()
+{
+    consume(TOKEN_IDENTIFIER,"Expect object name.");
+    uint8_t nameConstant = identifierConstant(&parser.previous);
+    declareVariable();
+
+    int fieldCount = 0;
+    
+    consume(TOKEN_LEFT_BRACE,"Expect '{' before object body.");
+    do{
+        if(fieldCount > 255)
+        {
+            errorAtCurrent("Cant have more than 255 fields.");
+        }
+        consume(TOKEN_IDENTIFIER,"Expect a field in a object body.");
+        uint8_t field = identifierConstant(&parser.previous);
+        emitByteS(OP_CONSTANT,field); // All the fields Stored
+        fieldCount++;
+    }while(match(TOKEN_COMMA));
+
+    emitConstant(NUMBER_VAL(fieldCount));
+    emitByteS(OP_OBJ,nameConstant);
+
+    consume(TOKEN_RIGHT_BRACE,"Expect '}' after object body.");
+
+    defineVariable(nameConstant); // Dont want the body to refer to the class in anyway.
+}
+
 static void ifStatement()
 {
     // By how calculation is done,
@@ -860,7 +895,11 @@ static void declaration()
     else if(match(TOKEN_LET))
     {
         varDeclaration();
-    }else{
+    }else if(match(TOKEN_OBJECT))
+    {
+        objectDeclaration();
+    }
+    else{
         statement();
     }
     if(parser.panicMode) synchronize();

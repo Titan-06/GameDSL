@@ -1,1 +1,5 @@
-print("Hello World");
+object xyz {fella, nice}
+let titan = xyz("Alkama","Syed");
+let dawg = vec2(7,8);
+titan.fella = "Goat";
+print(dawg.x);

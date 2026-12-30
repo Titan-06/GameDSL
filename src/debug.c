@@ -83,8 +83,12 @@ int disassembleInstruction(Chunk *chunk, int offset)
         return constantInstruction("OP_GET_GLOBAL",chunk,offset);
     case OP_SET_GLOBAL:
         return constantInstruction("OP_SET_GLOBAL",chunk,offset);
+    case OP_OBJ:
+        return constantInstruction("OP_OBJ",chunk,offset);
     case OP_GET_PROP:
-        return simpleInstruction("OP_GET_PROP",offset);
+        return constantInstruction("OP_GET_PROP",chunk,offset);
+    case OP_SET_PROP:
+        return constantInstruction("OP_SET_PROP",chunk,offset); 
     case OP_NOT:
         return simpleInstruction("OP_NOT",offset);
     case OP_NEGATE:
