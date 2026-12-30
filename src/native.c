@@ -289,3 +289,31 @@ bool vec2Native(int argcount, Value *args,Value *result)
     *result = VEC2_VAL(x,y);
     return true;
 }
+
+bool floorNative(int argcount, Value *args,Value *result)
+{
+    if(argcount != 1 || !IS_NUMBER(args[0]))
+    {
+        runTimeError("Invalid argunments. Usage: floor(x) [x being a number]");
+        return false;
+    }
+    *result = NUMBER_VAL(floor(AS_NUMBER(args[0])));
+    return true;
+}
+
+bool absNative(int argcount, Value *args,Value *result)
+{
+    if(argcount != 1 || !IS_NUMBER(args[0]))
+    {
+        runTimeError("Invalid argunments. Usage: abs(x) [x being a number]");
+        return false;
+    }
+    double a = AS_NUMBER(args[0]);
+    if(a < 0)
+    {
+        *result = NUMBER_VAL(-a);
+    }else{
+        *result = NUMBER_VAL(a);
+    }
+    return true;
+}

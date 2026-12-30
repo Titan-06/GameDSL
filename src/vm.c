@@ -178,6 +178,8 @@ void initVM()
     defineNative("push",pushNative);
     defineNative("pop",popNative);
     defineNative("vec2",vec2Native);
+    defineNative("floor",floorNative);
+    defineNative("abs",absNative);
 }
 
 void freeVM()

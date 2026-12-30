@@ -13,5 +13,7 @@ bool fmtNative(int argcount, Value *args,Value *result);
 bool pushNative(int argcount, Value *args,Value *result);
 bool popNative(int argcount, Value *args,Value *result);
 bool vec2Native(int argcount, Value *args,Value *result);
+bool floorNative(int argcount, Value *args,Value *result);
+bool absNative(int argcount, Value *args,Value *result);
 
 #endif
