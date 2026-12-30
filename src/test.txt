@@ -1,3 +1,2 @@
-let a = vec2(2,3);
-let b = vec2(4,3);
-print(a*b);
+
+print([][0]);

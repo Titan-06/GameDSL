@@ -102,6 +102,8 @@ OnHeapArray * makeArray(int length,Value *arr)
     newarr->length = length;
     newarr->capacity = 0;
     newarr->arr = NULL;
+    if(length == 0) return newarr;
+    
     while(length > newarr->capacity){
         int oldcap = newarr->capacity;
         newarr->capacity = GROW_CAPACITY(oldcap);

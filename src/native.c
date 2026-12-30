@@ -242,7 +242,12 @@ bool popNative(int argcount, Value *args,Value *result)
         if(!IS_ARRAY(args[0]))
         {
             // Goes to usage error.
-        }else{
+        }else if(AS_ARRAY(args[0])->length < 1)
+        {
+            runTimeError("Can't use pop() on a empty array.");
+            return false;
+        }
+        else{
             *result = popArray(AS_ARRAY(args[0]),AS_ARRAY(args[0])->length - 1);
             return true;
         }
