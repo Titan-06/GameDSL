@@ -317,3 +317,20 @@ bool absNative(int argcount, Value *args,Value *result)
     }
     return true;
 }
+
+bool lenNative(int argcount, Value *args,Value *result)
+{
+    if(argcount != 1 || (!IS_STRING(args[0]) && !IS_ARRAY(args[0])))
+    {
+        runTimeError("Invalid argunments. Usage: len(x) [x being a array or a string]");
+        return false;
+    }
+    if(IS_STRING(args[0]))
+    {
+        *result = NUMBER_VAL(AS_STRING(args[0])->length);
+    }else if(IS_ARRAY(args[0]))
+    {
+        *result = NUMBER_VAL(AS_ARRAY(args[0])->length);
+    }
+    return true;
+}

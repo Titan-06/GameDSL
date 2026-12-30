@@ -180,6 +180,7 @@ void initVM()
     defineNative("vec2",vec2Native);
     defineNative("floor",floorNative);
     defineNative("abs",absNative);
+    defineNative("len",lenNative);
 }
 
 void freeVM()
