@@ -216,6 +216,11 @@ bool pushNative(int argcount, Value *args,Value *result)
         {
             // Goes to usage error.
         }else{
+            if(AS_ARRAY(args[0])->length > 255)
+            {
+                runTimeError("Arrays are capped at 256 length.");
+                return false;
+            }
             pushArray(AS_ARRAY(args[0]),args[1],AS_ARRAY(args[0])->length);
             return true;
         }
@@ -232,6 +237,12 @@ bool pushNative(int argcount, Value *args,Value *result)
             runTimeError("Invalid index given. It can not be greater than array's length, negative or not a integer.");
             return false;
         }else{
+            if(AS_NUMBER(args[2]) > 255)
+            {
+                runTimeError("Arrays are capped at 256 length.");
+                return false;
+            }
+            if(AS_NUMBER(args[2]))
             pushArray(AS_ARRAY(args[0]),args[1],AS_NUMBER(args[2]));
             return true;
         }

@@ -519,7 +519,7 @@ static void array(bool canAssign)
             length++;
             if(length > 255)
             {
-                errorAtCurrent("Too many elements in the array. Max is 255.");
+                errorAtCurrent("Too many elements in the array. Max is 256.");
                 return;
             }
         }while(match(TOKEN_COMMA));
@@ -740,7 +740,7 @@ static void objectDeclaration()
     
     consume(TOKEN_LEFT_BRACE,"Expect '{' before object body.");
     do{
-        if(fieldCount > 255)
+        if(fieldCount == 255)
         {
             errorAtCurrent("Cant have more than 255 fields.");
         }
@@ -841,7 +841,7 @@ static void forStatement()
         patchJump(exitJump);
         emitByte(OP_POP);
     }
-    patchJump(currentLoop->end); // Patching after pop since they are unconditional jumps
+    if(currentLoop->end != -1) patchJump(currentLoop->end); // Patching after pop since they are unconditional jumps
 
     endLoop(&newloop);
     endScope();
