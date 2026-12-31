@@ -1,5 +1,6 @@
-object xyz {fella, nice}
-let titan = xyz("Alkama","Syed");
-let dawg = vec2(7,8);
-titan.fella = "Goat";
-print(dawg.x);
+let a = "Titan";
+let b = [1,2,3];
+print(b[1]);
+print(b[2] = 4);
+print(a[2]);
+print(a[2] = "b");

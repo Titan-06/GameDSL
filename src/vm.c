@@ -280,37 +280,63 @@ InterpretResult run()
         }
         case OP_GET_INDEX:
         {
-            Value arg = popValue();
-            Value arr = popValue();
-            if(!IS_NUMBER(arg) || AS_NUMBER(arg) < 0 || AS_NUMBER(arg) != (int)AS_NUMBER(arg))
+            if(!IS_NUMBER(peek(0)) || AS_NUMBER(peek(0)) < 0 || AS_NUMBER(peek(0)) != (int)AS_NUMBER(peek(0)))
             {
                 runTimeError("Index has to be positive integer.");
                 return INTERPRET_RUNTIME_ERROR;
             }
-            double index = AS_NUMBER(arg);
-            if(index > AS_ARRAY(arr)->length - 1){
-                runTimeError("Indexing out of bounds.");
+
+            if(IS_ARRAY(peek(1)))
+            {
+                Value idx = popValue();
+                OnHeapArray* array = AS_ARRAY(popValue());
+                double index = AS_NUMBER(idx);
+                if(index > array->length - 1){
+                    runTimeError("Indexing out of bounds.");
+                    return INTERPRET_RUNTIME_ERROR;
+                }
+                pushValue(array->arr[(int)index]);
+            }else if(IS_STRING(peek(1)))
+            {
+                Value idx = popValue();
+                OnHeapString* str = AS_STRING(popValue());
+                double index = AS_NUMBER(idx);
+                if(index > str->length - 1)
+                {
+                    runTimeError("Indexing out of bounds.");
+                    return INTERPRET_RUNTIME_ERROR;
+                }
+                OnHeapString * character = copyString(&str->chars[(int)index],1);
+                pushValue(ONHEAP_VAL(character));
+            }else{
+                runTimeError("Can only use getting index for arrays and strings.");
                 return INTERPRET_RUNTIME_ERROR;
             }
-            pushValue(AS_ARRAY(arr)->arr[(int)index]);
+            
             break;
         }
         case OP_SET_INDEX:
         {
-            Value newvalue = popValue();
-            Value arg = popValue();
-            Value arr = popValue();
-            if(!IS_NUMBER(arg) || (AS_NUMBER(arg) < 0) || AS_NUMBER(arg) != (int)AS_NUMBER(arg))
+            
+            if(!IS_NUMBER(peek(1)) || (AS_NUMBER(peek(1)) < 0) || AS_NUMBER(peek(1)) != (int)AS_NUMBER(peek(1)))
             {
                 runTimeError("Index has to be positive integer.");
                 return INTERPRET_RUNTIME_ERROR;
             }
+            if(!IS_ARRAY(peek(2)))
+            {
+                runTimeError("Can only use setting index for arrays.");
+                return INTERPRET_RUNTIME_ERROR;
+            }
+            Value newvalue = popValue();
+            Value arg = popValue();
+            OnHeapArray* array = AS_ARRAY(popValue());
             double index = AS_NUMBER(arg);
-            if(index > AS_ARRAY(arr)->length - 1){
+            if(index > array->length - 1){
                 runTimeError("Indexing out of bounds.");
                 return INTERPRET_RUNTIME_ERROR;
             }
-            AS_ARRAY(arr)->arr[(int)index] = newvalue;
+            array->arr[(int)index] = newvalue;
             pushValue(newvalue);
             break;
         }
