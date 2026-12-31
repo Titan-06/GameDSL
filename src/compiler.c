@@ -66,10 +66,28 @@ typedef struct Compiler
     int scopeDepth;
 }Compiler;
 
+typedef struct loop
+{
+    struct loop * enclosing;
+    int start;
+    int end;
+}loop;
 
 Parser parser;
 Compiler * current = NULL; // We need different compilers alive at same time
+loop * currentLoop = NULL;
 Chunk * compilingChunk;
+
+static void startLoop(loop * newloop)
+{
+    newloop->enclosing = currentLoop;
+    currentLoop = newloop;
+}
+
+static void endLoop(loop * newloop)
+{
+    currentLoop = currentLoop->enclosing;
+}
 
 static Chunk *currentChunk()
 {
@@ -772,6 +790,9 @@ static void expressionStatement()
 
 static void forStatement()
 {
+    loop newloop;
+    startLoop(&newloop);
+
     beginScope();
     consume(TOKEN_LEFT_PAREN,"Expect '(' after a for statement.");
     if(match(TOKEN_SEMICOLON)){
@@ -808,6 +829,8 @@ static void forStatement()
         loopStart = incrementStart;
         patchJump(bodyJump);
     }
+    newloop.start =  loopStart;
+    newloop.end = -1; // Since we dont know rn
 
     statement();
 
@@ -818,8 +841,9 @@ static void forStatement()
         patchJump(exitJump);
         emitByte(OP_POP);
     }
+    patchJump(currentLoop->end); // Patching after pop since they are unconditional jumps
 
-
+    endLoop(&newloop);
     endScope();
 }
 
@@ -842,6 +866,9 @@ static void returnStatement()
 
 static void whileStatement()
 {
+    loop newloop;
+    startLoop(&newloop);
+
     int loopStart = currentChunk()->count; // Record where to jump back to, once body is execeuted 
 
     consume(TOKEN_LEFT_PAREN,"Expect '(' after a while.");
@@ -849,14 +876,42 @@ static void whileStatement()
     consume(TOKEN_RIGHT_PAREN,"Expect ')' after condition.");
 
     int exitJump = emitJump(OP_JUMP_IF_FALSE);
-
     emitByte(OP_POP);
+
+    newloop.start = loopStart;
+    newloop.end = -1; // Since we dont know rn
+
     statement();
 
     emitLoop(loopStart);
-
+    
     patchJump(exitJump);
     emitByte(OP_POP);
+
+    patchJump(currentLoop->end); // Patching after pop since they are unconditional jumps
+    endLoop(&newloop);
+}
+
+static void continueStatement()
+{
+    consume(TOKEN_SEMICOLON,"Expect a ';' after a continue statement.");
+    if(currentLoop == NULL)
+    {
+        error("Can't use continue statement outside of a loop.");
+        return;
+    }
+    emitLoop(currentLoop->start);
+}
+
+static void breakStatement()
+{
+    consume(TOKEN_SEMICOLON,"Expect a ';' after a break statement.");
+    if(currentLoop->end == -1)
+    {
+        currentLoop->end = emitJump(OP_JUMP);
+    }else{
+        emitLoop(currentLoop->end); // Just go to the break statement to jump
+    }
 }
 
 static void synchronize()
@@ -927,6 +982,12 @@ static void statement()
         beginScope();
         block();
         endScope();
+    }else if(match(TOKEN_BREAK))
+    {
+        breakStatement();
+    }else if(match(TOKEN_CONTINUE))
+    {
+        continueStatement();
     }
     else{
         expressionStatement();

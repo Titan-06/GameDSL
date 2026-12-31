@@ -1,6 +1,21 @@
-let a = "Titan";
-let b = [1,2,3];
-print(b[1]);
-print(b[2] = 4);
-print(a[2]);
-print(a[2] = "b");
+
+for(let i = 0; i < 5; i = i + 1)
+{
+    if(i == 1) continue;
+    if(i == 2){
+        break;
+    }else if(i == 3)
+    {
+        break;
+    }
+    print(i);
+}
+
+let i = 0;
+while(i < 3)
+{
+    i = i + 1;
+    if(i == 1) continue;
+    if(i == 3) break; 
+    print(i);
+}
