@@ -1,5 +1,1 @@
-let a = [];
-for(let i = 0; i < 1000; i = i + 1)
-{
-    push(a,i);
-}
+object ball{ vel,vel,rad}

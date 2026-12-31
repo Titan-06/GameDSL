@@ -98,7 +98,7 @@ void pushArray(OnHeapArray *arr, Value value, int index);
 Value popArray(OnHeapArray *arr, int index);
 OnHeapObj* newObj(OnHeapString* name,OnHeapString ** fields, uint8_t fieldcount);
 OnHeapInstance * newInstance(OnHeapObj* object,Value* values);
-int propInObject(OnHeapObj * obj,OnHeapString * name);
+int propInFields(OnHeapString ** fields,OnHeapString * name,int fieldCount);
 void printOnHeap(Value value);
 
 static inline bool isOnHeapType(Value value,OnHeapType type)

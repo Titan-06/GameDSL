@@ -408,7 +408,7 @@ InterpretResult run()
             {
                 OnHeapInstance * inst = AS_INSTANCE(peek(0));
                 OnHeapString * name = READ_STRING();
-                int field = propInObject(inst->object,name);
+                int field = propInFields(inst->object->fields,name,inst->object->fieldcount);
                 if(field == -1)
                 {
                     runTimeError("Property doesn't exist in the object.");
@@ -428,7 +428,7 @@ InterpretResult run()
             {
                 OnHeapInstance * inst = AS_INSTANCE(peek(1));
                 OnHeapString * name = READ_STRING();
-                int field = propInObject(inst->object,name);
+                int field = propInFields(inst->object->fields,name,inst->object->fieldcount);
                 if(field == -1)
                 {
                     runTimeError("Property doesn't exist in the object.");
@@ -562,7 +562,14 @@ InterpretResult run()
             OnHeapString ** fields = ALLOCATE(OnHeapString *,fieldCount);
             for(int i = fieldCount - 1; i >= 0; i--)
             {
-                fields[i] = AS_STRING(popValue());
+                OnHeapString * name = AS_STRING(popValue());
+                if(propInFields(fields,name,fieldCount) != -1)
+                {
+                    FREE_ARRAY(OnHeapString*,fields,fieldCount);
+                    runTimeError("Can't have duplicate fields in the object.");
+                    return INTERPRET_RUNTIME_ERROR;
+                }
+                fields[i] = name;
             } 
             pushValue(ONHEAP_VAL(newObj(name,fields,fieldCount)));
             break;

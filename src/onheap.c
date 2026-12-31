@@ -162,11 +162,11 @@ OnHeapInstance * newInstance(OnHeapObj* object,Value* values)
     return inst;
 }
 
-int propInObject(OnHeapObj* obj,OnHeapString * name)
+int propInFields(OnHeapString ** fields,OnHeapString * name,int fieldCount)
 {
-    for(int i = 0; i < obj->fieldcount; i--)
+    for(int i = 0; i < fieldCount; i++)
     {
-        if(obj->fields[i] == name) // Strings are interned
+        if(fields[i] == name) // Strings are interned
         {
             return i;
         }
