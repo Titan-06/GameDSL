@@ -69,6 +69,7 @@ static void defineNative(const char *name,NativeFn function)
 
 void pushValue(Value value)
 {
+    incRef(value);
     *(vm.stackTop) = value;
     vm.stackTop++;
 }
@@ -76,6 +77,7 @@ void pushValue(Value value)
 Value popValue()
 {
     vm.stackTop--; // Element is not removed exactly but the way functions are setup, Its gone.
+    decRef(*(vm.stackTop));
     return *(vm.stackTop);
 }
 
@@ -161,8 +163,8 @@ static bool isFalsey(Value value)
 
 static void concatenate()
 {
-    OnHeapString * b = AS_STRING(popValue());
-    OnHeapString * a = AS_STRING(popValue());
+    OnHeapString * b = AS_STRING(peek(0));
+    OnHeapString * a = AS_STRING(peek(1));
 
     int length = b->length + a->length;
     char * chars = ALLOCATE(char,length+1);
@@ -170,6 +172,8 @@ static void concatenate()
     memcpy(chars + a->length,b->chars,b->length);
     chars[length] = '\0';
 
+    popValue();
+    popValue();
     OnHeapString *result = takeString(chars,length);
     pushValue(ONHEAP_VAL(result));
 
@@ -181,8 +185,9 @@ void initVM()
 {
     resetStack();
     vm.onheaps = NULL;
-    initTable(&vm.strings);
-    initTable(&vm.globals);
+    vm.liveOnHeap = 0;
+    initTable(&vm.strings,false);
+    initTable(&vm.globals,true);
 
     // All the Native functions
     defineNative("clock",clockNative);
@@ -203,9 +208,13 @@ void initVM()
 
 void freeVM()
 {
+    // Supposed to be more than 0 but constant for a script
+    printf("------Live Before Free VM: %d\n\n",vm.liveOnHeap);
+    
     freeTable(&vm.strings);
     freeTable(&vm.globals);
     freeOnHeaps();
+    printf("------Live after the Free VM: %d\n\n",vm.liveOnHeap);
 }
 
 
@@ -336,6 +345,8 @@ InterpretResult run()
                 runTimeError("Indexing out of bounds.");
                 return INTERPRET_RUNTIME_ERROR;
             }
+            incRef(newvalue);
+            decRef(array->arr[(int)index]);
             array->arr[(int)index] = newvalue;
             pushValue(newvalue);
             break;
@@ -356,6 +367,7 @@ InterpretResult run()
             // Look at top of the stack to change some slot from below
             uint8_t slot = READ_BYTE();
             frame->slots[slot] = peek(0);
+            incRef(peek(0));
             break;
         }
         case OP_DEFINE_GLOBAL:
@@ -385,6 +397,9 @@ InterpretResult run()
                 tableDelete(&vm.globals,name);
                 runTimeError("Undefined Variable '%s'.",name->chars);
                 return INTERPRET_RUNTIME_ERROR;
+            }else{
+                Value value;
+                tableGet(&vm.globals,name,&value);
             }
             break;
         }
@@ -435,6 +450,8 @@ InterpretResult run()
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 Value toset = popValue();
+                incRef(toset);
+                decRef(inst->values[field]);
                 inst->values[field] = toset;
                 popValue();
                 pushValue(toset);
@@ -539,17 +556,23 @@ InterpretResult run()
         }
         case OP_RETURN:
         {
-            Value result = popValue();
-
+            Value result = *(--vm.stackTop);
             vm.framecount--;
+
+            while(vm.stackTop > frame->slots)
+            {
+                Value discarded = *(--vm.stackTop);
+                decRef(discarded);
+            }
+            
             if(vm.framecount == 0)
             {
-                popValue();
+                decRef(result);
                 return INTERPRET_OK;
             }
 
-            vm.stackTop = frame->slots;
-            pushValue(result);
+            *vm.stackTop = result;
+            vm.stackTop++;
 
             frame = &vm.frames[vm.framecount - 1];
             break;
@@ -592,6 +615,7 @@ InterpretResult interpret(const char *source)
     OnHeapFunction* function = compile(source);
     if(function == NULL) return INTERPRET_COMPILE_ERROR;
 
+    incRef(ONHEAP_VAL(function));
     pushValue(ONHEAP_VAL(function));
     callValue(ONHEAP_VAL(function),0);
 

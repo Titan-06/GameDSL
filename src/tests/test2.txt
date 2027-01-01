@@ -1,0 +1,4 @@
+fn makeTemp() {
+    return "hello" + " world";
+}
+print(makeTemp());

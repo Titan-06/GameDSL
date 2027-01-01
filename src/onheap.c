@@ -14,10 +14,22 @@ static OnHeap * allocate_onheap(size_t size, OnHeapType type)
 {
     OnHeap * onheap = (OnHeap *) reallocate(NULL,0,size);
     onheap->type = type;
+    onheap->refCount = 0;
 
-    onheap->next = vm.onheaps;
-    vm.onheaps = onheap;
+    if(vm.onheaps == NULL)
+    {
+        onheap->next = NULL;
+        onheap->prev = NULL;
+        vm.onheaps = onheap;
+    }else{
+        onheap->next = vm.onheaps;
+        onheap->prev = NULL;
 
+        vm.onheaps->prev = onheap;
+        vm.onheaps = onheap;
+    }
+    
+    vm.liveOnHeap++;
     return onheap;
 }
 
@@ -109,6 +121,10 @@ OnHeapArray * makeArray(int length,Value *arr)
         newarr->capacity = GROW_CAPACITY(oldcap);
         newarr->arr = GROW_ARRAY(Value,newarr->arr,oldcap,newarr->capacity);
     }
+    for(int i = 0 ; i < length; i++)
+    {
+        incRef(arr[i]);
+    }
     memcpy(newarr->arr,arr,newarr->length * sizeof(Value));
     return newarr;
 }
@@ -121,7 +137,7 @@ void pushArray(OnHeapArray *arr, Value value, int index)
         arr->capacity = GROW_CAPACITY(oldcap);
         arr->arr = GROW_ARRAY(Value,arr->arr,oldcap,arr->capacity);
     }
-
+    incRef(value);
     if(index == arr->length){
         arr->arr[arr->length] = value;
         arr->length++;
@@ -141,6 +157,7 @@ Value popArray(OnHeapArray *arr, int index)
     }
     // Shift everything from that index
     Value val = arr->arr[index];
+    decRef(val);
     memmove(&arr->arr[index],&arr->arr[index + 1],(arr->length - index) * sizeof(Value));
     return val;
 }
@@ -151,6 +168,10 @@ OnHeapObj* newObj(OnHeapString* name,OnHeapString ** fields, uint8_t fieldcount)
     obj->name = name;
     obj->fields = fields;
     obj->fieldcount = fieldcount;
+    for(int i = 0 ; i < fieldcount; i++)
+    {
+        incRef(ONHEAP_VAL(fields[i]));
+    }
     return obj;
 }
 
@@ -159,6 +180,10 @@ OnHeapInstance * newInstance(OnHeapObj* object,Value* values)
     OnHeapInstance * inst = ALLOCATE_ONHEAP(OnHeapInstance,ONHEAP_INSTANCE);
     inst->object = object;
     inst->values = values;
+    for(int i = 0 ; i < object->fieldcount; i++)
+    {
+        incRef(values[i]);
+    }
     return inst;
 }
 

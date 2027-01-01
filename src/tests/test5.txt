@@ -1,0 +1,9 @@
+fn churn(x) {
+    let localArr = [x, x];
+    let localStr = "a" + "b";
+    return localArr;
+}
+
+for (let i = 0; i < 10000; i = i + 1) {
+    let out = churn("arg" + "!");
+}

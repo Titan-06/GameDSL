@@ -16,10 +16,11 @@ typedef struct
     // Ratio of count to capapcity will be out load factor
     int capacity;
     int count;
+    bool hasValue;
     Entry *entries;
 }Table;
 
-void initTable(Table *table);
+void initTable(Table *table,bool hasValue);
 bool tableSet(Table *table, OnHeapString *key, Value value);
 bool tableGet(Table *table, OnHeapString *key, Value* value);
 bool tableDelete(Table *table,OnHeapString *key);

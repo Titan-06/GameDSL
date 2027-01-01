@@ -1,0 +1,4 @@
+fn ignore(x, y) {
+    return 42;
+}
+ignore([1, 2], "tmp" + "_str");

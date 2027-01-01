@@ -1,1 +1,0 @@
-object ball{ vel,vel,rad}

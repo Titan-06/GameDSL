@@ -37,6 +37,8 @@ struct OnHeap
 {
     OnHeapType type;
     struct OnHeap *next;
+    struct OnHeap *prev;
+    int refCount;
 };
 
 typedef struct 

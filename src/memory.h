@@ -1,6 +1,8 @@
 #ifndef MEMORY_H
 #define MEMORY_H
 
+#include "value.h"
+
 // In general functions for any type dynamic array you might make
 #define ALLOCATE(type,count) \
         (type *)reallocate(NULL,0,count * sizeof(type))
@@ -17,5 +19,8 @@
 
 void* reallocate(void *ptr,size_t oldsize, size_t newsize);
 void freeOnHeaps();
+
+void incRef(Value value);
+void decRef(Value value);
 
 #endif

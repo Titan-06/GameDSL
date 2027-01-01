@@ -8,8 +8,9 @@
 
 #define TABLE_MAX_LOAD 0.75
 
-void initTable(Table *table)
+void initTable(Table *table,bool hasValue)
 {
+    table->hasValue = hasValue;
     table->capacity = 0;
     table->count = 0;
     table->entries = NULL;
@@ -97,7 +98,21 @@ bool tableSet(Table *table, OnHeapString *key, Value value)
     bool isNewKey = entry->key == NULL;
 
     // Dont increase count when encountering tombstones
-    if(isNewKey && IS_NULL(entry->value)) table->count++;
+    if(isNewKey && IS_NULL(entry->value)){
+        if(table->hasValue)
+        {
+            incRef(ONHEAP_VAL(key));
+            incRef(value);
+        }
+        table->count++;
+    } 
+
+    // For the gc
+    if(!isNewKey && table->hasValue)
+    {
+        incRef(value);
+        decRef(entry->value);
+    }
 
     // Yes its overwriting if a key is already there
     entry->key = key;
@@ -147,6 +162,13 @@ bool tableDelete(Table *table,OnHeapString *key)
     Entry * entry = findEntry(table->entries,table->capacity,key);
     if(entry->key == NULL) return false;
 
+    if(table->hasValue)
+    {
+        decRef(ONHEAP_VAL(key));
+        decRef(entry->value);
+    }
+    
+
     // Place a tombstone 
     entry->key = NULL;
     entry->value = BOOL_VAL(true);
@@ -155,6 +177,17 @@ bool tableDelete(Table *table,OnHeapString *key)
 
 void freeTable(Table *table)
 {
+    if(table->hasValue && table->entries != NULL){
+        for(int i = 0; i < table->capacity; i++)
+        {
+            Entry * entry = &table->entries[i];
+            if(entry->key != NULL)
+            {
+                decRef(ONHEAP_VAL(entry->key));
+                decRef(entry->value);
+            }
+        }
+    }
     FREE_ARRAY(Entry,table->entries,table->capacity);
-    initTable(table);
+    initTable(table,table->hasValue);
 }

@@ -36,6 +36,7 @@ void freeChunk(Chunk *chunk)
 
 int addConstant(Chunk *Chunk, Value value)
 {
+    incRef(value);
     writeValueArray(&Chunk->constants,value);
     return Chunk->constants.count -1;
 }

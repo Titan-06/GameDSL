@@ -1,0 +1,9 @@
+fn early(flag) {
+    let a = "leak" + "_me";
+    if (flag) {
+        let b = [10, 20];
+        return b;
+    }
+    return a;
+}
+print(early(true));

@@ -30,6 +30,7 @@ typedef struct
     OnHeap * onheaps;
     Table strings;
     Table globals;
+    int liveOnHeap; // For Diagonstic only
 }VM;
 
 typedef enum
